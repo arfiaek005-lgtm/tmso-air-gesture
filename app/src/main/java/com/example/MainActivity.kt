@@ -65,12 +65,12 @@ class MainActivity : ComponentActivity() {
 
             var pendingDiagnosticAfterCamera by remember { mutableStateOf(false) }
             var pendingSystemStartAfterCamera by remember { mutableStateOf(false) }
+            var pendingTestBenchAfterCamera by remember { mutableStateOf(false) }
             var promptedNotificationPermission by remember { mutableStateOf(false) }
 
             val notificationPermissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestPermission(),
                 onResult = {
-                    // Start tracking regardless so declining notification permission never blocks tracking
                     AirMouseTrackingService.start(baseContext)
                 }
             )
@@ -99,12 +99,15 @@ class MainActivity : ComponentActivity() {
                 onResult = { granted ->
                     val activateDiagnostic = pendingDiagnosticAfterCamera
                     val startSystemIfReady = pendingSystemStartAfterCamera
+                    val activateTestBench = pendingTestBenchAfterCamera
                     pendingDiagnosticAfterCamera = false
                     pendingSystemStartAfterCamera = false
+                    pendingTestBenchAfterCamera = false
 
                     viewModel.onCameraPermissionResult(
                         granted = granted,
-                        activateDiagnosticPreviewOnGrant = activateDiagnostic
+                        activateDiagnosticPreviewOnGrant = activateDiagnostic,
+                        activateTestBenchOnGrant = activateTestBench
                     )
 
                     if (granted && startSystemIfReady) {
@@ -148,6 +151,7 @@ class MainActivity : ComponentActivity() {
                             viewModel.onSystemStartStopClicked(
                                 requestCameraPermission = {
                                     pendingDiagnosticAfterCamera = false
+                                    pendingTestBenchAfterCamera = false
                                     pendingSystemStartAfterCamera = true
                                     cameraPermissionLauncher.launch(CameraPermissionHelper.CAMERA_PERMISSION)
                                 },
@@ -167,6 +171,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 requestCameraPermission = {
                                     pendingSystemStartAfterCamera = false
+                                    pendingTestBenchAfterCamera = false
                                     pendingDiagnosticAfterCamera = true
                                     cameraPermissionLauncher.launch(CameraPermissionHelper.CAMERA_PERMISSION)
                                 }
@@ -184,6 +189,31 @@ class MainActivity : ComponentActivity() {
                         onHandFrameProcessed = viewModel::onHandFrameProcessed,
                         onToggleLandmarkOverlay = viewModel::updateShowLandmarkOverlay,
                         onResetCursorClick = viewModel::resetCursorToCenter,
+                        onToggleGestureTestBench = {
+                            viewModel.toggleGestureTestBench(
+                                stopSystemTrackingService = {
+                                    AirMouseTrackingService.stop(baseContext)
+                                },
+                                requestCameraPermission = {
+                                    pendingSystemStartAfterCamera = false
+                                    pendingDiagnosticAfterCamera = false
+                                    pendingTestBenchAfterCamera = true
+                                    cameraPermissionLauncher.launch(CameraPermissionHelper.CAMERA_PERMISSION)
+                                }
+                            )
+                        },
+                        onGestureTestFrameProcessed = { frame ->
+                            viewModel.onGestureTestFrameProcessed(frame)
+                        },
+                        onUpdateDraftPinchConfig = viewModel::updateDraftPinchConfig,
+                        onUpdateDraftScrollConfig = viewModel::updateDraftScrollConfig,
+                        onUpdateDraftLikeConfig = viewModel::updateDraftLikeConfig,
+                        onUpdateDraftOtherAppAction = viewModel::updateDraftOtherAppLikeAction,
+                        onUpdateDraftAppRule = viewModel::updateDraftAppRule,
+                        onAddCustomAppRule = viewModel::addOrUpdateCustomAppRule,
+                        onSaveGestureConfig = viewModel::saveDraftGestureConfig,
+                        onRevertGestureConfig = viewModel::revertDraftGestureConfig,
+                        onResetGestureDefaults = viewModel::resetGestureDefaultsToDraft,
                         onLanguageSelected = viewModel::updateLanguage,
                         onThemeModeSelected = viewModel::updateThemeMode,
                         onCursorDiameterChange = viewModel::updateCursorDiameter,

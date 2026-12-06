@@ -28,10 +28,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.data.AirScrollConfig
+import com.example.data.AppGestureRule
 import com.example.data.AppLanguage
 import com.example.data.AppThemeMode
 import com.example.data.CameraTrackingState
+import com.example.data.GestureAction
 import com.example.data.HandTrackingFrame
+import com.example.data.SmartLikeConfig
+import com.example.data.SmartPinchConfig
 import com.example.data.TmsoUiState
 import com.example.ui.screens.AirMouseScreen
 import com.example.ui.screens.GestureStudioScreen
@@ -51,6 +56,17 @@ fun TmsoAppScaffold(
     onHandFrameProcessed: (HandTrackingFrame) -> Unit,
     onToggleLandmarkOverlay: (Boolean) -> Unit,
     onResetCursorClick: () -> Unit,
+    onToggleGestureTestBench: () -> Unit,
+    onGestureTestFrameProcessed: (HandTrackingFrame) -> Unit,
+    onUpdateDraftPinchConfig: ((SmartPinchConfig) -> SmartPinchConfig) -> Unit,
+    onUpdateDraftScrollConfig: ((AirScrollConfig) -> AirScrollConfig) -> Unit,
+    onUpdateDraftLikeConfig: ((SmartLikeConfig) -> SmartLikeConfig) -> Unit,
+    onUpdateDraftOtherAppAction: (GestureAction) -> Unit,
+    onUpdateDraftAppRule: (String, (AppGestureRule) -> AppGestureRule) -> Unit,
+    onAddCustomAppRule: (String, String, GestureAction) -> Unit,
+    onSaveGestureConfig: () -> Unit,
+    onRevertGestureConfig: () -> Unit,
+    onResetGestureDefaults: () -> Unit,
     onLanguageSelected: (AppLanguage) -> Unit,
     onThemeModeSelected: (AppThemeMode) -> Unit,
     onCursorDiameterChange: (Int) -> Unit,
@@ -196,7 +212,18 @@ fun TmsoAppScaffold(
                     }
                     composable(TmsoDestination.ROUTE_GESTURE_STUDIO) {
                         GestureStudioScreen(
-                            gestures = uiState.plannedGestures
+                            uiState = uiState,
+                            onToggleTestBench = onToggleGestureTestBench,
+                            onTestFrameProcessed = onGestureTestFrameProcessed,
+                            onUpdatePinchConfig = onUpdateDraftPinchConfig,
+                            onUpdateScrollConfig = onUpdateDraftScrollConfig,
+                            onUpdateLikeConfig = onUpdateDraftLikeConfig,
+                            onUpdateOtherAppAction = onUpdateDraftOtherAppAction,
+                            onUpdateAppRule = onUpdateDraftAppRule,
+                            onAddCustomAppRule = onAddCustomAppRule,
+                            onSaveChanges = onSaveGestureConfig,
+                            onRevertChanges = onRevertGestureConfig,
+                            onResetDefaults = onResetGestureDefaults
                         )
                     }
                     composable(TmsoDestination.ROUTE_SETTINGS) {

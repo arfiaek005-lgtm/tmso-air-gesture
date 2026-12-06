@@ -2,17 +2,17 @@
 <resources>
     <string name="app_name">TMSO</string>
     <string name="app_subtitle">Touchless Air Gesture</string>
-    <string name="version_badge">V0.3 System Air Mouse</string>
+    <string name="version_badge">V0.4 Smart Gesture &amp; Air Scroll Pro</string>
 
     <!-- Accessibility Service Metadata -->
     <string name="accessibility_service_label">TMSO Air Mouse</string>
-    <string name="accessibility_service_description">Displays a non-blocking floating cursor and performs single taps at your cursor location when you pinch your thumb and index finger. TMSO never reads screen content or captures passwords.</string>
+    <string name="accessibility_service_description">Displays a non-blocking floating cursor/scroll badge and performs system clicks, drags, vertical Air Scroll, and Smart Like actions when triggered by your hand gestures. Inspects UI button labels on-demand only for Smart Like and never reads passwords or private text.</string>
 
     <!-- Foreground Service Notification -->
     <string name="notification_channel_name">TMSO Air Mouse Tracking</string>
     <string name="notification_channel_desc">Persistent notification shown while front-camera hand tracking is active</string>
     <string name="notification_tracking_title">TMSO Air Mouse Active</string>
-    <string name="notification_tracking_body">Front camera is tracking your fingertip locally on-device. Tap Stop anytime.</string>
+    <string name="notification_tracking_body">Front camera is tracking your hand locally on-device. Tap Stop anytime.</string>
     <string name="notification_action_stop">Stop Tracking</string>
 
     <!-- Navigation -->
@@ -22,7 +22,7 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Home Dashboard & Tracking States -->
-    <string name="home_hero_eyebrow">System-Wide Touchless Control</string>
+    <string name="home_hero_eyebrow">Context-Aware Touchless Control</string>
     <string name="home_air_mouse_title">Air Mouse</string>
 
     <string name="state_accessibility_required">Accessibility Required</string>
@@ -33,11 +33,14 @@
     <string name="state_tracking_stopped">Tracking Stopped</string>
     <string name="state_error">Error</string>
 
-    <string name="home_desc_accessibility_required">Enable TMSO Air Mouse in Android Accessibility Settings so the cursor can float and tap across apps.</string>
+    <string name="mode_pointer">Pointer Mode</string>
+    <string name="mode_air_scroll">Air Scroll Pro</string>
+
+    <string name="home_desc_accessibility_required">Enable TMSO Air Mouse in Android Accessibility Settings so the cursor can float, scroll, and tap across apps.</string>
     <string name="home_desc_camera_required">Camera access is requested only when you start tracking. All frames stay strictly on-device.</string>
-    <string name="home_desc_ready">Permissions are ready. Tap Start to launch system-wide fingertip cursor control across all apps.</string>
+    <string name="home_desc_ready">Permissions are ready. Tap Start to launch system-wide pointer, Smart Pinch, Air Scroll Pro, and Smart Like.</string>
     <string name="home_desc_starting">Starting foreground camera tracking and floating cursor…</string>
-    <string name="home_desc_active">System-wide Air Mouse is running. Point your index finger to move the cursor and pinch to tap in any app.</string>
+    <string name="home_desc_active">System-wide control is active. Point to move, pinch to click or drag, hold two fingers for Air Scroll Pro, or snap thumb &amp; middle finger for Smart Like.</string>
     <string name="home_desc_error">Unable to start tracking: %1$s</string>
 
     <string name="tracking_privacy_indicator_note">While tracking is active, Android displays a camera privacy indicator and a persistent Stop notification.</string>
@@ -63,15 +66,15 @@
     <string name="perm_accessibility_title">Accessibility Service</string>
     <string name="perm_accessibility_enabled">Enabled</string>
     <string name="perm_accessibility_disabled">Not Enabled</string>
-    <string name="perm_accessibility_desc">Required opt-in service for displaying the floating cursor and dispatching single taps across Android apps. Never enabled automatically.</string>
+    <string name="perm_accessibility_desc">Required opt-in service for displaying the floating cursor/scroll badge, dispatching taps, drags, and scrolls, and finding Like buttons on-demand.</string>
     <string name="perm_accessibility_enable_action">Open Accessibility Settings</string>
     <string name="perm_accessibility_prompt_banner">To use Air Mouse across other apps, please enable "TMSO Air Mouse" in Android Accessibility Settings, then return and tap Start.</string>
     <string name="perm_accessibility_why_title">Why Accessibility permission is needed</string>
-    <string name="perm_accessibility_why_body">Android only allows an app to draw a system cursor and dispatch touch taps into other apps through an explicit AccessibilityService opt-in. TMSO disables window-content reading so it never inspects your screen or text.</string>
+    <string name="perm_accessibility_why_body">Android only allows an app to draw a system cursor, perform smooth scroll swipes, and click Like buttons across apps through an explicit AccessibilityService opt-in. TMSO inspects UI button labels on-demand only when Smart Like triggers, and never collects personal text or passwords.</string>
 
     <!-- Air Mouse Screen -->
     <string name="air_mouse_title">Air Mouse</string>
-    <string name="air_mouse_subtitle">System-wide cursor status &amp; diagnostic calibration</string>
+    <string name="air_mouse_subtitle">System-wide cursor, Air Scroll Pro status &amp; diagnostic view</string>
     <string name="air_mouse_system_active_title">System-Wide Tracking Active</string>
     <string name="air_mouse_system_active_desc">Camera preview and landmark skeleton are hidden during normal operation for distraction-free control across apps.</string>
     <string name="air_mouse_system_standby_title">System Air Mouse Ready</string>
@@ -88,53 +91,116 @@
     <string name="air_mouse_hand_detected">Hand Detected</string>
     <string name="air_mouse_no_hand">No Hand Detected</string>
     <string name="air_mouse_no_hand_hint">Hold one hand clearly in view of the front camera with good lighting.</string>
-    <string name="air_mouse_pinch_detected">Pinch Tap</string>
+    <string name="air_mouse_pinch_detected">Pinch Active</string>
+    <string name="air_mouse_drag_detected">Dragging</string>
     <string name="air_mouse_landmarks_label">21 Hand Landmarks</string>
     <string name="air_mouse_cursor_arena_title">Cursor Position &amp; Calibration</string>
     <string name="air_mouse_cursor_arena_sub">Shows live fingertip position and movement tuning</string>
-    <string name="air_mouse_scope_notice">System-wide V0.3 tracks your fingertip via foreground service and dispatches pinch taps when Accessibility Service is enabled.</string>
+    <string name="air_mouse_scope_notice">Supports system-wide Pointer click/drag/long-press, hybrid Air Scroll Pro, and context-aware Smart Like across apps when Accessibility Service is enabled.</string>
     <string name="air_mouse_toggle_overlay">Landmark Overlay</string>
     <string name="air_mouse_quick_calibration">Quick Calibration</string>
     <string name="air_mouse_recenter_cursor">Reset Cursor</string>
 
     <!-- Gesture Studio -->
-    <string name="gestures_title">Gestures</string>
-    <string name="gestures_subtitle">Active system-wide gestures &amp; upcoming touchless controls</string>
-    <string name="gestures_banner_title">Honest Gesture Status</string>
-    <string name="gestures_banner_body">Index fingertip movement and single pinch-to-click work system-wide in V0.3 when Accessibility Service is enabled. Drag, scroll, and multi-finger gestures remain planned.</string>
-    <string name="gestures_section_active">Active in V0.3</string>
-    <string name="gestures_section_planned">Planned Gestures</string>
-    <string name="gesture_badge_system_wide">System-Wide (V0.3)</string>
+    <string name="gestures_title">Gesture Studio</string>
+    <string name="gestures_subtitle">Configure, test, and map gestures per mode &amp; application</string>
+    <string name="gestures_banner_title">Smart Gesture &amp; Air Scroll Pro</string>
+    <string name="gestures_banner_body">Tune thresholds, switch triggers, assign per-app Like behavior, and test live before saving. Priority rules prevent Smart Pinch, Air Scroll, and Smart Like from colliding.</string>
+
+    <string name="studio_unsaved_changes">Unsaved Changes</string>
+    <string name="studio_save_changes">Save Changes</string>
+    <string name="studio_revert_changes">Revert</string>
+    <string name="studio_reset_defaults">Reset Defaults</string>
+
+    <string name="studio_test_bench_title">Live Gesture Test Bench</string>
+    <string name="studio_test_bench_desc">Test your draft thresholds directly with the front camera before saving.</string>
+    <string name="studio_test_bench_start">Test Gestures</string>
+    <string name="studio_test_bench_stop">Stop Test</string>
+    <string name="studio_test_mode_label">Mode: %1$s</string>
+    <string name="studio_test_pinch_ratio">Pinch Ratio: %1$.2f</string>
+    <string name="studio_test_snap_ratio">Snap Ratio: %1$.2f</string>
+    <string name="studio_test_scroll_still">Scroll: Still</string>
+    <string name="studio_test_scroll_moving">Scroll Speed: %1$.2f/s</string>
+    <string name="studio_test_last_event">Last Event: %1$s</string>
+    <string name="studio_test_no_event">Waiting for gesture…</string>
+
+    <string name="studio_scroll_pro_title">Air Scroll Pro (Hybrid Mode)</string>
+    <string name="studio_scroll_pro_desc">Enter scroll mode deliberately, glide hand up/down smoothly, and stop cleanly in the dead zone.</string>
+    <string name="studio_scroll_activate_label">Activation Gesture</string>
+    <string name="studio_scroll_exit_label">Exit Gesture</string>
+    <string name="studio_scroll_two_finger">Two-Finger Hold</string>
+    <string name="studio_scroll_three_finger">Three-Finger Hold</string>
+    <string name="studio_scroll_open_palm">Open Palm Hold</string>
+    <string name="studio_scroll_closed_fist">Closed Fist Hold</string>
+    <string name="studio_scroll_sensitivity">Scroll Sensitivity: %1$.1fx</string>
+    <string name="studio_scroll_acceleration">Feed Acceleration: %1$d%%</string>
+    <string name="studio_scroll_dead_zone">Stillness Dead Zone: %1$.1f%%</string>
+    <string name="studio_scroll_hold_duration">Activation Hold: %1$d ms</string>
+    <string name="studio_scroll_natural_dir">Natural Scroll Direction</string>
+
+    <string name="studio_smart_like_title">Smart Like Gesture 🫰🏿</string>
+    <string name="studio_smart_like_desc">Distinct from Pinch Click. Prefers accessible UI nodes first to prevent double-likes, with safe video fallback.</string>
+    <string name="studio_like_trigger_label">Trigger Posture</string>
+    <string name="studio_like_trigger_snap">Thumb-Middle Snap</string>
+    <string name="studio_like_trigger_thumb_up">Thumb Up</string>
+    <string name="studio_like_hold_ms">Stability Hold: %1$d ms</string>
+    <string name="studio_like_cooldown_ms">Double-Like Guard: %1$d ms</string>
+    <string name="studio_like_prefer_node">Prefer Accessible UI Node</string>
+    <string name="studio_like_video_fallback">Double-Tap Fallback on Video Apps</string>
+
+    <string name="studio_smart_pinch_title">Smart Pinch Pro (Click, Drag &amp; Hold)</string>
+    <string name="studio_smart_pinch_desc">Adaptive hand-size ratio with separate enter &amp; release hysteresis thresholds and jitter stability.</string>
+    <string name="studio_pinch_enter_ratio">Pinch Enter Ratio: %1$.2f</string>
+    <string name="studio_pinch_release_ratio">Release Hysteresis: %1$.2f</string>
+    <string name="studio_pinch_stability_ms">Stability Validation: %1$d ms</string>
+    <string name="studio_pinch_drag_toggle">Enable Drag &amp; Long-Press</string>
+
+    <string name="studio_context_rules_title">Context-Aware App Mappings</string>
+    <string name="studio_context_rules_desc">Choose what Smart Like dispatches in each app and whether Air Scroll Pro is permitted.</string>
+    <string name="studio_other_apps_label">Other Applications (Default)</string>
+    <string name="studio_allow_air_scroll">Allow Air Scroll</string>
+    <string name="studio_custom_pkg_hint">Custom package (e.g. com.reddit.frontpage)</string>
+    <string name="studio_add_custom_rule">Add Rule</string>
+
+    <string name="action_smart_like">Smart Like</string>
+    <string name="action_tap_cursor">Tap at Cursor</string>
+    <string name="action_double_tap_cursor">Double-Tap at Cursor</string>
+    <string name="action_navigate_back">System Back</string>
+    <string name="action_none">Disabled</string>
+
+    <string name="gestures_section_active">Active System-Wide Gestures</string>
+    <string name="gestures_section_planned">Planned Future Gestures</string>
+    <string name="gesture_badge_system_wide">Active</string>
     <string name="gesture_badge_in_app">In-App Preview</string>
     <string name="gesture_badge_planned">Planned</string>
 
     <string name="gesture_index_move_name">Index Fingertip Pointer</string>
     <string name="gesture_index_move_trigger">Point index finger toward the front camera</string>
-    <string name="gesture_index_move_action">Moves the floating Samurai Red cursor smoothly across the screen</string>
+    <string name="gesture_index_move_action">Moves the floating Samurai Red cursor smoothly in Pointer Mode</string>
 
-    <string name="gesture_pinch_click_name">Pinch to Click</string>
-    <string name="gesture_pinch_click_trigger">Bring thumb tip and index fingertip together once</string>
-    <string name="gesture_pinch_click_action">Dispatches a single system tap at the cursor position (no repeat while held)</string>
+    <string name="gesture_pinch_click_name">Smart Pinch Click</string>
+    <string name="gesture_pinch_click_trigger">Brief thumb-index pinch with hysteresis &amp; stability check</string>
+    <string name="gesture_pinch_click_action">Dispatches a single debounced system tap on release</string>
 
-    <string name="gesture_pinch_drag_name">Pinch and Hold to Drag</string>
-    <string name="gesture_pinch_drag_trigger">Hold pinch while moving your hand across the frame</string>
-    <string name="gesture_pinch_drag_action">Drag sliders, cards, and UI items across the screen</string>
+    <string name="gesture_pinch_drag_name">Pinch Hold for Drag &amp; Long-Press</string>
+    <string name="gesture_pinch_drag_trigger">Hold pinch steady for long-press or move while pinched to drag</string>
+    <string name="gesture_pinch_drag_action">Executes continued-stroke drags or system long-presses</string>
 
-    <string name="gesture_scroll_name">Vertical &amp; Horizontal Scroll</string>
-    <string name="gesture_scroll_trigger">Glide two fingers smoothly up, down, or sideways</string>
-    <string name="gesture_scroll_action">Scroll feeds, articles, and lists without touching the screen</string>
+    <string name="gesture_scroll_name">Air Scroll Pro (Hybrid Vertical Scroll)</string>
+    <string name="gesture_scroll_trigger">Hold Two-Finger posture to enter; Open Palm to exit</string>
+    <string name="gesture_scroll_action">Smooth adaptive vertical scroll with dead-zone stillness stop</string>
+
+    <string name="gesture_smart_like_name">Smart Like 🫰🏿</string>
+    <string name="gesture_smart_like_trigger">Thumb-to-Middle snap (or Thumb Up) with clean release</string>
+    <string name="gesture_smart_like_action">Likes Instagram Reels, TikTok, and YouTube Shorts, or custom action in other apps</string>
 
     <string name="gesture_flick_back_name">Two-Finger Flick Back</string>
     <string name="gesture_flick_back_trigger">Quick outward flick using index and middle fingers</string>
-    <string name="gesture_flick_back_action">Navigate back to the previous screen</string>
-
-    <string name="gesture_palm_pause_name">Open Palm Pause</string>
-    <string name="gesture_palm_pause_trigger">Hold an open palm facing the camera briefly</string>
-    <string name="gesture_palm_pause_action">Temporarily pause cursor movement without ending your session</string>
+    <string name="gesture_flick_back_action">Navigate back to the previous screen (Planned)</string>
 
     <string name="gesture_dwell_click_name">Dwell Auto-Click</string>
     <string name="gesture_dwell_click_trigger">Keep the cursor steady over an element for a moment</string>
-    <string name="gesture_dwell_click_action">Hands-free automatic selection for effortless accessibility</string>
+    <string name="gesture_dwell_click_action">Hands-free automatic selection (Planned)</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -163,8 +229,8 @@
     <string name="settings_privacy_point_1">100% on-device detection — hand landmarks are computed locally with MediaPipe.</string>
     <string name="settings_privacy_point_2">Zero uploads — camera frames never leave your phone or touch external servers.</string>
     <string name="settings_privacy_point_3">Visible foreground tracking — Android always displays a camera privacy indicator and persistent Stop notification.</string>
-    <string name="settings_privacy_point_4">Opt-in accessibility — TMSO never reads screen content and only enables taps when you activate it.</string>
+    <string name="settings_privacy_point_4">Opt-in accessibility — TMSO inspects button labels on-demand only when Smart Like is triggered, never logging private content or passwords.</string>
 
     <string name="settings_about_section">About TMSO</string>
-    <string name="settings_about_body">Version 0.3 — System-Wide Air Mouse. Crafted for calm, accurate, privacy-first touchless interaction.</string>
+    <string name="settings_about_body">Version 0.4 — Smart Gesture &amp; Air Scroll Pro. Crafted for calm, accurate, privacy-first touchless interaction.</string>
 </resources>

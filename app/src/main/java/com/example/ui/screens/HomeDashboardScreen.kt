@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.AccessibilityStatus
 import com.example.data.CameraPermissionStatus
+import com.example.data.GestureMode
+import com.example.data.LikeConfirmationStatus
 import com.example.data.SystemTrackingState
 import com.example.data.TmsoUiState
 import com.example.ui.components.HankoReticleEmblem
@@ -189,20 +191,56 @@ fun HomeDashboardScreen(
                     )
 
                     AnimatedVisibility(visible = isTrackingRunning) {
-                        Surface(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 12.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainer
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = stringResource(R.string.tracking_privacy_indicator_note),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            StatusChip(
+                                label = stringResource(
+                                    if (uiState.activeGestureMode == GestureMode.AIR_SCROLL) {
+                                        R.string.mode_air_scroll
+                                    } else {
+                                        R.string.mode_pointer
+                                    }
+                                ),
+                                tone = if (uiState.activeGestureMode == GestureMode.AIR_SCROLL) {
+                                    StatusTone.ACCENT
+                                } else {
+                                    StatusTone.SUCCESS
+                                }
                             )
+
+                            uiState.latestGestureFeedback?.let { feedback ->
+                                val feedbackTone = when (feedback.status) {
+                                    LikeConfirmationStatus.CONFIRMED_NODE,
+                                    LikeConfirmationStatus.ACTION_EXECUTED -> StatusTone.SUCCESS
+                                    LikeConfirmationStatus.ALREADY_LIKED,
+                                    LikeConfirmationStatus.DISPATCHED_FALLBACK_UNCONFIRMED -> StatusTone.NEUTRAL
+                                    LikeConfirmationStatus.UNAVAILABLE,
+                                    LikeConfirmationStatus.FAILED -> StatusTone.WARNING
+                                }
+                                StatusChip(
+                                    label = "${feedback.targetAppLabel}: ${feedback.detail}",
+                                    tone = feedbackTone
+                                )
+                            }
+
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainer
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.tracking_privacy_indicator_note),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                            }
                         }
                     }
                 }

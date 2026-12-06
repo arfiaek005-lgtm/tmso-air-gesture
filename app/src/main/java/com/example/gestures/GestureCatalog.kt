@@ -6,7 +6,7 @@ import com.example.data.GestureMapping
 
 /**
  * Authoritative catalog of TMSO gestures using localized string resources.
- * Distinguishes honestly between system-wide V0.3 actions, in-app preview, and planned gestures.
+ * Distinguishes honestly between implemented system-wide actions and planned placeholders.
  */
 object GestureCatalog {
 
@@ -24,7 +24,7 @@ object GestureCatalog {
             nameResId = R.string.gesture_pinch_click_name,
             triggerResId = R.string.gesture_pinch_click_trigger,
             actionResId = R.string.gesture_pinch_click_action,
-            targetVersion = "V0.3",
+            targetVersion = "V0.4",
             availability = GestureAvailability.SYSTEM_WIDE_V03
         ),
         GestureMapping(
@@ -33,7 +33,7 @@ object GestureCatalog {
             triggerResId = R.string.gesture_pinch_drag_trigger,
             actionResId = R.string.gesture_pinch_drag_action,
             targetVersion = "V0.4",
-            availability = GestureAvailability.PLANNED
+            availability = GestureAvailability.SYSTEM_WIDE_V03
         ),
         GestureMapping(
             id = "gesture_scroll",
@@ -41,21 +41,21 @@ object GestureCatalog {
             triggerResId = R.string.gesture_scroll_trigger,
             actionResId = R.string.gesture_scroll_action,
             targetVersion = "V0.4",
-            availability = GestureAvailability.PLANNED
+            availability = GestureAvailability.SYSTEM_WIDE_V03
+        ),
+        GestureMapping(
+            id = "gesture_smart_like",
+            nameResId = R.string.gesture_smart_like_name,
+            triggerResId = R.string.gesture_smart_like_trigger,
+            actionResId = R.string.gesture_smart_like_action,
+            targetVersion = "V0.4",
+            availability = GestureAvailability.SYSTEM_WIDE_V03
         ),
         GestureMapping(
             id = "gesture_flick_back",
             nameResId = R.string.gesture_flick_back_name,
             triggerResId = R.string.gesture_flick_back_trigger,
             actionResId = R.string.gesture_flick_back_action,
-            targetVersion = "V0.4",
-            availability = GestureAvailability.PLANNED
-        ),
-        GestureMapping(
-            id = "gesture_palm_pause",
-            nameResId = R.string.gesture_palm_pause_name,
-            triggerResId = R.string.gesture_palm_pause_trigger,
-            actionResId = R.string.gesture_palm_pause_action,
             targetVersion = "V0.5",
             availability = GestureAvailability.PLANNED
         ),

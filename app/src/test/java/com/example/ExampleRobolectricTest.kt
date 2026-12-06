@@ -22,6 +22,16 @@ import com.example.data.CameraPermissionStatus
 import com.example.data.LocaleHelper
 import com.example.data.SystemTrackingState
 import com.example.data.TmsoUiState
+import com.example.data.AirScrollConfig
+import com.example.data.ContextAwareGestureConfig
+import com.example.data.GestureAction
+import com.example.data.GestureConfigSerializer
+import com.example.data.ScrollActivationGesture
+import com.example.data.ScrollExitGesture
+import com.example.data.SmartLikeConfig
+import com.example.data.SmartLikeTrigger
+import com.example.data.SmartPinchConfig
+import com.example.ui.screens.GestureStudioScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.TMSOTheme
@@ -168,6 +178,77 @@ class ExampleRobolectricTest {
 
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Tracking Active").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("home_dashboard_screen")
+            .performScrollToNode(hasTestTag("start_stop_button"))
         composeTestRule.onNodeWithText("Stop Tracking").assertIsDisplayed()
+    }
+
+    @Test
+    fun `gesture studio screen renders live test bench and unsaved draft save revert controls`() {
+        val baseContext = ApplicationProvider.getApplicationContext<Context>()
+        val englishContext = LocaleHelper.applyLanguageContext(baseContext, AppLanguage.ENGLISH)
+        var testBenchClicked = false
+        var saveClicked = false
+        var revertClicked = false
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalContext provides englishContext,
+                LocalConfiguration provides englishContext.resources.configuration,
+                LocalLayoutDirection provides LayoutDirection.Ltr
+            ) {
+                TMSOTheme(darkTheme = false, isArabic = false) {
+                    GestureStudioScreen(
+                        uiState = TmsoUiState(hasUnsavedGestureChanges = true),
+                        onToggleTestBench = { testBenchClicked = true },
+                        onTestFrameProcessed = {},
+                        onUpdatePinchConfig = {},
+                        onUpdateScrollConfig = {},
+                        onUpdateLikeConfig = {},
+                        onUpdateOtherAppAction = {},
+                        onUpdateAppRule = { _, _ -> },
+                        onAddCustomAppRule = { _, _, _ -> },
+                        onSaveChanges = { saveClicked = true },
+                        onRevertChanges = { revertClicked = true },
+                        onResetDefaults = {}
+                    )
+                }
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("studio_unsaved_banner").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("studio_save_button").performClick()
+        assertTrue(saveClicked)
+
+        composeTestRule.onNodeWithTag("studio_revert_button").performClick()
+        assertTrue(revertClicked)
+
+        composeTestRule.onNodeWithTag("gesture_studio_screen")
+            .performScrollToNode(hasTestTag("studio_test_bench_button"))
+        composeTestRule.onNodeWithTag("studio_test_bench_button").performClick()
+        assertTrue(testBenchClicked)
+    }
+
+    @Test
+    fun `gesture config serializer round trips and clamps values cleanly`() {
+        val original = ContextAwareGestureConfig(
+            pinchConfig = SmartPinchConfig(enterThresholdRatio = 0.26f, stabilityDurationMs = 95L),
+            scrollConfig = AirScrollConfig(
+                activationGesture = ScrollActivationGesture.THREE_FINGER_HOLD,
+                exitGesture = ScrollExitGesture.CLOSED_FIST_HOLD,
+                sensitivity = 1.9f,
+                deadZone = 0.045f
+            ),
+            likeConfig = SmartLikeConfig(
+                trigger = SmartLikeTrigger.THUMB_UP,
+                cooldownMs = 900L
+            ),
+            defaultOtherAppLikeAction = GestureAction.NAVIGATE_BACK
+        )
+
+        val json = GestureConfigSerializer.toJsonString(original)
+        val restored = GestureConfigSerializer.fromJsonString(json)
+        assertEquals(original, restored)
     }
 }

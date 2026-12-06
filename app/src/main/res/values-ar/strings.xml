@@ -2,17 +2,17 @@
 <resources>
     <string name="app_name">TMSO</string>
     <string name="app_subtitle">التحكّم الهوائي بالإيماءات</string>
-    <string name="version_badge">الإصدار 0.3</string>
+    <string name="version_badge">الإصدار 0.4 Pro</string>
 
     <!-- Accessibility Service Metadata -->
     <string name="accessibility_service_label">مؤشّر TMSO الهوائي</string>
-    <string name="accessibility_service_description">يعرض مؤشّراً عائماً لا يعيق اللمس وينفّذ نقرة واحدة عند جمع الإبهام والسبابة. لا يقرأ التطبيق محتوى الشاشة أو كلمات المرور أبداً.</string>
+    <string name="accessibility_service_description">يعرض مؤشّراً عائماً أو شارة تمرير لا تعيق اللمس، وينفّذ النقر والسحب والتمرير العمودي وإعجاب الفيديو عند تنفيذ الإيماءة. يفحص تسميات الأزرار عند الطلب فقط لتنفيذ الإعجاب ولا يقرأ كلمات المرور أو الرسائل أبداً.</string>
 
     <!-- Foreground Service Notification -->
     <string name="notification_channel_name">تتبّع مؤشّر TMSO الهوائي</string>
     <string name="notification_channel_desc">إشعار مستمر يظهر أثناء تشغيل تتبّع اليد عبر الكاميرا الأمامية</string>
     <string name="notification_tracking_title">مؤشّر TMSO الهوائي نشط</string>
-    <string name="notification_tracking_body">تتتبّع الكاميرا الأمامية حركة إصبعك محلياً على الجهاز. اضغط إيقاف في أي وقت.</string>
+    <string name="notification_tracking_body">تتتبّع الكاميرا الأمامية حركة يدك محلياً على الجهاز. اضغط إيقاف في أي وقت.</string>
     <string name="notification_action_stop">إيقاف التتبّع</string>
 
     <!-- Navigation -->
@@ -22,7 +22,7 @@
     <string name="nav_settings">الإعدادات</string>
 
     <!-- Home Dashboard & Tracking States -->
-    <string name="home_hero_eyebrow">تحكّم هوائي على مستوى النظام</string>
+    <string name="home_hero_eyebrow">تحكّم هوائي ذكي وفق السياق</string>
     <string name="home_air_mouse_title">المؤشّر الهوائي</string>
 
     <string name="state_accessibility_required">مطلوب إذن إمكانية الوصول</string>
@@ -33,11 +33,14 @@
     <string name="state_tracking_stopped">التتبّع متوقف</string>
     <string name="state_error">خطأ</string>
 
-    <string name="home_desc_accessibility_required">فعّل خدمة «مؤشّر TMSO الهوائي» من إعدادات إمكانية الوصول ليتمكّن المؤشّر من التحرك والنقر داخل التطبيقات.</string>
+    <string name="mode_pointer">وضع المؤشّر</string>
+    <string name="mode_air_scroll">التمرير الهوائي Pro</string>
+
+    <string name="home_desc_accessibility_required">فعّل خدمة «مؤشّر TMSO الهوائي» من إعدادات إمكانية الوصول ليتمكّن المؤشّر من التحرك والنقر والتمرير داخل التطبيقات.</string>
     <string name="home_desc_camera_required">يُطلب إذن الكاميرا فقط عند بدء التتبّع، وتبقى جميع الصور داخل جهازك.</string>
-    <string name="home_desc_ready">الأذونات مكتملة. اضغط على البدء لتشغيل المؤشّر الهوائي عبر جميع التطبيقات.</string>
+    <string name="home_desc_ready">الأذونات مكتملة. اضغط البدء لتشغيل المؤشّر الذكي، القرص الدقيق، التمرير الهوائي، والإعجاب الذكي.</string>
     <string name="home_desc_starting">جارٍ تشغيل خدمة الكاميرا والمؤشّر العائم…</string>
-    <string name="home_desc_active">المؤشّر الهوائي نشط على مستوى النظام. حرّك السبابة لتوجيه المؤشّر واقرص بإصبعيك للنقر في أي تطبيق.</string>
+    <string name="home_desc_active">التحكّم الهوائي نشط عبر النظام. وجّه السبابة للمؤشّر، اقرص للنقر أو السحب، ثبّت إصبعين للتمرير الهوائي، أو اجمع الإبهام والوسطى للإعجاب.</string>
     <string name="home_desc_error">تعذّر بدء التتبّع: %1$s</string>
 
     <string name="tracking_privacy_indicator_note">أثناء التشغيل، يعرض أندرويد مؤشّر خصوصية الكاميرا وإشعاراً دائماً لإيقاف التتبّع فوراً.</string>
@@ -63,15 +66,15 @@
     <string name="perm_accessibility_title">خدمة إمكانية الوصول</string>
     <string name="perm_accessibility_enabled">مُفعّلة</string>
     <string name="perm_accessibility_disabled">غير مُفعّلة</string>
-    <string name="perm_accessibility_desc">خدمة اختيارية تتيح عرض المؤشّر العائم وتنفيذ النقر بالنيابة عنك داخل التطبيقات. لا تُفعّل تلقائياً أبداً.</string>
+    <string name="perm_accessibility_desc">خدمة اختيارية تتيح عرض المؤشّر أو شارة التمرير، تنفيذ النقر والسحب والتمرير، والعثور على زر الإعجاب عند الطلب.</string>
     <string name="perm_accessibility_enable_action">فتح إعدادات إمكانية الوصول</string>
     <string name="perm_accessibility_prompt_banner">لاستخدام المؤشّر الهوائي داخل التطبيقات الأخرى، فعّل «مؤشّر TMSO الهوائي» في إعدادات إمكانية الوصول ثم عد واضغط بدء.</string>
     <string name="perm_accessibility_why_title">لماذا نحتاج إذن إمكانية الوصول؟</string>
-    <string name="perm_accessibility_why_body">لا يسمح نظام أندرويد برسم مؤشّر نظامي وتنفيذ النقرات داخل التطبيقات الأخرى إلا عبر موافقتك الصريحة على خدمة إمكانية الوصول. يعطّل TMSO قراءة محتوى النوافذ حفاظاً على خصوصيتك.</string>
+    <string name="perm_accessibility_why_body">لا يسمح نظام أندرويد برسم مؤشّر نظامي وتنفيذ النقرات والتمرير وضغط زر الإعجاب داخل التطبيقات الأخرى إلا عبر موافقتك الصريحة على خدمة إمكانية الوصول. يفحص TMSO تسميات الأزرار عند تنفيذ الإعجاب فقط دون حفظ أو قراءة النصوص الخاصة.</string>
 
     <!-- Air Mouse Screen -->
     <string name="air_mouse_title">المؤشّر الهوائي</string>
-    <string name="air_mouse_subtitle">حالة المؤشّر على مستوى النظام ومعايرة التتبّع</string>
+    <string name="air_mouse_subtitle">حالة المؤشّر ووضع التمرير ومعاينة التشخيص</string>
     <string name="air_mouse_system_active_title">التتبّع على مستوى النظام نشط</string>
     <string name="air_mouse_system_active_desc">تُخفى معاينة الكاميرا ونقاط اليد أثناء التشغيل الطبيعي لتمنحك تحكماً هادئاً دون تشتيت عبر التطبيقات.</string>
     <string name="air_mouse_system_standby_title">المؤشّر الهوائي جاهز</string>
@@ -88,53 +91,116 @@
     <string name="air_mouse_hand_detected">تم رصد اليد</string>
     <string name="air_mouse_no_hand">لم يتم رصد اليد</string>
     <string name="air_mouse_no_hand_hint">ضع يدك بوضوح أمام الكاميرا الأمامية في إضاءة مناسبة.</string>
-    <string name="air_mouse_pinch_detected">نقرة قَرص</string>
+    <string name="air_mouse_pinch_detected">قَرص نشط</string>
+    <string name="air_mouse_drag_detected">سحب نشط</string>
     <string name="air_mouse_landmarks_label">21 نقطة مفصلية لليد</string>
     <string name="air_mouse_cursor_arena_title">موضع المؤشّر والمعايرة</string>
     <string name="air_mouse_cursor_arena_sub">يعرض موضع الإصبع وضبط الحساسية والتنعيم</string>
-    <string name="air_mouse_scope_notice">في الإصدار 0.3 يعمل المؤشّر على مستوى النظام عبر خدمة أمامية وينفّذ النقر بالقرص عند تفعيل خدمة إمكانية الوصول.</string>
+    <string name="air_mouse_scope_notice">يدعم النقر والسحب والضغط المطوّل، والتمرير الهوائي Pro، والإعجاب الذكي حسب التطبيق عند تفعيل خدمة إمكانية الوصول.</string>
     <string name="air_mouse_toggle_overlay">إظهار نقاط اليد</string>
     <string name="air_mouse_quick_calibration">معايرة سريعة</string>
     <string name="air_mouse_recenter_cursor">إعادة توسيط المؤشّر</string>
 
     <!-- Gesture Studio -->
-    <string name="gestures_title">الإيماءات</string>
-    <string name="gestures_subtitle">الإيماءات العاملة على مستوى النظام والمزايا القادمة</string>
-    <string name="gestures_banner_title">الحالة الفعلية للإيماءات</string>
-    <string name="gestures_banner_body">يعمل توجيه المؤشّر بالسبابة والنقر بقرص الإبهام والسبابة على مستوى النظام في الإصدار 0.3 عند تفعيل خدمة إمكانية الوصول. السحب والتمرير وإيماءات الأصابع المتعددة مخططة لاحقاً.</string>
-    <string name="gestures_section_active">نشط في الإصدار 0.3</string>
-    <string name="gestures_section_planned">إيماءات قيد التطوير</string>
-    <string name="gesture_badge_system_wide">على مستوى النظام (0.3)</string>
+    <string name="gestures_title">استوديو الإيماءات</string>
+    <string name="gestures_subtitle">تخصيص واختبار الإيماءات وربطها بالتطبيقات</string>
+    <string name="gestures_banner_title">التحكّم الذكي والتمرير الهوائي Pro</string>
+    <string name="gestures_banner_body">اضبط حدود الاستجابة، اختر إيماءات التفعيل، خصّص الإعجاب حسب التطبيق، واختبر الإيماءات مباشرة قبل الحفظ مع منع التعارض بينها.</string>
+
+    <string name="studio_unsaved_changes">تغييرات غير محفوظة</string>
+    <string name="studio_save_changes">حفظ التغييرات</string>
+    <string name="studio_revert_changes">تراجع</string>
+    <string name="studio_reset_defaults">استعادة الافتراضي</string>
+
+    <string name="studio_test_bench_title">منصة اختبار الإيماءات الحية</string>
+    <string name="studio_test_bench_desc">جرّب الإعدادات المعدّلة مباشرة عبر الكاميرا الأمامية قبل حفظها.</string>
+    <string name="studio_test_bench_start">اختبار الإيماءات</string>
+    <string name="studio_test_bench_stop">إيقاف الاختبار</string>
+    <string name="studio_test_mode_label">الوضع: %1$s</string>
+    <string name="studio_test_pinch_ratio">نسبة القرص: %1$.2f</string>
+    <string name="studio_test_snap_ratio">نسبة الإعجاب: %1$.2f</string>
+    <string name="studio_test_scroll_still">التمرير: متوقف بثبات</string>
+    <string name="studio_test_scroll_moving">سرعة التمرير: %1$.2f/ث</string>
+    <string name="studio_test_last_event">آخر استجابة: %1$s</string>
+    <string name="studio_test_no_event">بانتظار إيماءة…</string>
+
+    <string name="studio_scroll_pro_title">التمرير الهوائي Pro (الوضع الهجين)</string>
+    <string name="studio_scroll_pro_desc">تفعيل مقصود، تمرير سلس صعوداً وهبوطاً، وتوقّف فوري عند ثبات اليد.</string>
+    <string name="studio_scroll_activate_label">إيماءة الدخول</string>
+    <string name="studio_scroll_exit_label">إيماءة الخروج</string>
+    <string name="studio_scroll_two_finger">تثبيت إصبعين</string>
+    <string name="studio_scroll_three_finger">تثبيت ثلاثة أصابع</string>
+    <string name="studio_scroll_open_palm">فتح راحة اليد</string>
+    <string name="studio_scroll_closed_fist">إغلاق القبضة</string>
+    <string name="studio_scroll_sensitivity">حساسية التمرير: %1$.1fx</string>
+    <string name="studio_scroll_acceleration">تسارع التصفح: %1$d%%</string>
+    <string name="studio_scroll_dead_zone">منطقة الثبات: %1$.1f%%</string>
+    <string name="studio_scroll_hold_duration">مدة التثبيت للدخول: %1$d مللي ث</string>
+    <string name="studio_scroll_natural_dir">اتجاه التمرير الطبيعي</string>
+
+    <string name="studio_smart_like_title">إيماءة الإعجاب الذكي 🫰🏿</string>
+    <string name="studio_smart_like_desc">منفصلة عن قرص النقر. تفضّل رصد زر الإعجاب في الواجهة لمنع الإعجاب المزدوج مع بديل آمن للفيديو.</string>
+    <string name="studio_like_trigger_label">إيماءة التفعيل</string>
+    <string name="studio_like_trigger_snap">قَرص الإبهام والوسطى</string>
+    <string name="studio_like_trigger_thumb_up">رفع الإبهام</string>
+    <string name="studio_like_hold_ms">ثبات التحقق: %1$d مللي ث</string>
+    <string name="studio_like_cooldown_ms">منع التكرار: %1$d مللي ث</string>
+    <string name="studio_like_prefer_node">تفضيل رصد عنصر الواجهة</string>
+    <string name="studio_like_video_fallback">بديل النقر المزدوج لتطبيقات الفيديو</string>
+
+    <string name="studio_smart_pinch_title">القرص الذكي Pro (نقر وسحب وضغط مطوّل)</string>
+    <string name="studio_smart_pinch_desc">نسبة متكيفة مع حجم اليد مع حدود دخول وإفلات منفصلة لمنع الاهتزاز.</string>
+    <string name="studio_pinch_enter_ratio">حد الدخول بالقرص: %1$.2f</string>
+    <string name="studio_pinch_release_ratio">تخلف الإفلات: %1$.2f</string>
+    <string name="studio_pinch_stability_ms">مدة التحقق: %1$d مللي ث</string>
+    <string name="studio_pinch_drag_toggle">تفعيل السحب والضغط المطوّل</string>
+
+    <string name="studio_context_rules_title">قواعد التطبيقات حسب السياق</string>
+    <string name="studio_context_rules_desc">حدّد إجراء الإعجاب الذكي لكل تطبيق وما إذا كان التمرير الهوائي مسموحاً فيه.</string>
+    <string name="studio_other_apps_label">التطبيقات الأخرى (افتراضي)</string>
+    <string name="studio_allow_air_scroll">السماح بالتمرير الهوائي</string>
+    <string name="studio_custom_pkg_hint">اسم حزمة مخصّص (مثل com.reddit.frontpage)</string>
+    <string name="studio_add_custom_rule">إضافة قاعدة</string>
+
+    <string name="action_smart_like">إعجاب ذكي</string>
+    <string name="action_tap_cursor">نقرة عند المؤشّر</string>
+    <string name="action_double_tap_cursor">نقرة مزدوجة عند المؤشّر</string>
+    <string name="action_navigate_back">زر الرجوع</string>
+    <string name="action_none">معطّل</string>
+
+    <string name="gestures_section_active">الإيماءات الفعّالة عبر النظام</string>
+    <string name="gestures_section_planned">إيماءات مستقبلية مخططة</string>
+    <string name="gesture_badge_system_wide">فعّال</string>
     <string name="gesture_badge_in_app">معاينة داخل التطبيق</string>
     <string name="gesture_badge_planned">مخطط له</string>
 
     <string name="gesture_index_move_name">توجيه برأس السبابة</string>
     <string name="gesture_index_move_trigger">وجّه إصبع السبابة نحو الكاميرا الأمامية</string>
-    <string name="gesture_index_move_action">يحرّك المؤشّر القرمزي العائم بسلاسة عبر شاشة الجهاز</string>
+    <string name="gesture_index_move_action">يحرّك المؤشّر القرمزي العائم بسلاسة في وضع المؤشّر</string>
 
-    <string name="gesture_pinch_click_name">القَرص للنقر</string>
-    <string name="gesture_pinch_click_trigger">قرّب طرف الإبهام من طرف السبابة مرة واحدة</string>
-    <string name="gesture_pinch_click_action">ينفّذ نقرة نظامية واحدة عند موضع المؤشّر دون تكرار أثناء الإمساك</string>
+    <string name="gesture_pinch_click_name">القرص الذكي للنقر</string>
+    <string name="gesture_pinch_click_trigger">قرص وجيز بين الإبهام والسبابة مع ثبات وتحقق من الإفلات</string>
+    <string name="gesture_pinch_click_action">ينفّذ نقرة واحدة دقيقة عند الإفلات دون تكرار</string>
 
-    <string name="gesture_pinch_drag_name">القَرص مع السحب</string>
-    <string name="gesture_pinch_drag_trigger">استمر بالقرص أثناء تحريك اليد في الهواء</string>
-    <string name="gesture_pinch_drag_action">سحب العناصر وأشرطة التمرير على الشاشة</string>
+    <string name="gesture_pinch_drag_name">القرص المستمر للسحب والضغط المطوّل</string>
+    <string name="gesture_pinch_drag_trigger">استمر بالقرص للضغط المطوّل أو حرّك يدك للسحب</string>
+    <string name="gesture_pinch_drag_action">ينفّذ سحباً متواصلاً أو ضغطاً مطوّلاً على النظام</string>
 
-    <string name="gesture_scroll_name">التمرير العمودي والأفقي</string>
-    <string name="gesture_scroll_trigger">حرّك إصبعين بسلاسة للأعلى أو الأسفل أو الجانبين</string>
-    <string name="gesture_scroll_action">تصفّح القوائم والصفحات دون لمس الشاشة</string>
+    <string name="gesture_scroll_name">التمرير الهوائي Pro (وضع هجين)</string>
+    <string name="gesture_scroll_trigger">تثبيت إصبعين للدخول؛ فتح راحة اليد للخروج</string>
+    <string name="gesture_scroll_action">تمرير عمودي متكيّف يتوقّف بثبات في منطقة السكون</string>
+
+    <string name="gesture_smart_like_name">الإعجاب الذكي 🫰🏿</string>
+    <string name="gesture_smart_like_trigger">جمع الإبهام والوسطى (أو رفع الإبهام) مع إفلات واضح</string>
+    <string name="gesture_smart_like_action">إعجاب في Reels وTikTok وShorts، أو إجراء مخصّص لبقية التطبيقات</string>
 
     <string name="gesture_flick_back_name">الرجوع بحركة إصبعين</string>
     <string name="gesture_flick_back_trigger">حركة سريعة للخارج بالسبابة والوسطى</string>
-    <string name="gesture_flick_back_action">العودة إلى الشاشة السابقة في النظام</string>
-
-    <string name="gesture_palm_pause_name">إيقاف مؤقت براحة اليد</string>
-    <string name="gesture_palm_pause_trigger">اعرض كفّك مفتوحاً أمام الكاميرا للحظة</string>
-    <string name="gesture_palm_pause_action">تجميد حركة المؤشّر مؤقتاً دون إنهاء الجلسة</string>
+    <string name="gesture_flick_back_action">العودة إلى الشاشة السابقة (مخطط له)</string>
 
     <string name="gesture_dwell_click_name">النقر التلقائي بالثبات</string>
     <string name="gesture_dwell_click_trigger">أبقِ المؤشّر ثابتاً فوق العنصر للحظة قصيرة</string>
-    <string name="gesture_dwell_click_action">اختيار تلقائي مريح دون الحاجة للضغط</string>
+    <string name="gesture_dwell_click_action">اختيار تلقائي مريح (مخطط له)</string>
 
     <!-- Settings -->
     <string name="settings_title">الإعدادات</string>
@@ -163,8 +229,8 @@
     <string name="settings_privacy_point_1">رصد محلي بالكامل — تُحلَّل نقاط اليد على جهازك مباشرة عبر MediaPipe.</string>
     <string name="settings_privacy_point_2">دون أي رفع للبيانات — إطارات الكاميرا لا تغادر هاتفك أبداً.</string>
     <string name="settings_privacy_point_3">تتبّع مرئي واضح — يعرض أندرويد مؤشّر الكاميرا وإشعاراً دائماً لإيقاف التتبّع.</string>
-    <string name="settings_privacy_point_4">موافقة صريحة لإمكانية الوصول — لا يقرأ TMSO محتوى الشاشة وينفّذ النقر فقط بعد تفعيلك.</string>
+    <string name="settings_privacy_point_4">موافقة صريحة لإمكانية الوصول — يفحص TMSO تسميات الأزرار عند تنفيذ الإعجاب فقط، دون حفظ أو قراءة أي محتوى خاص.</string>
 
     <string name="settings_about_section">حول TMSO</string>
-    <string name="settings_about_body">الإصدار 0.3 — المؤشّر الهوائي على مستوى النظام. صُمّم لتجربة تحكّم هوائي هادئة، دقيقة، وتحترم خصوصيتك.</string>
+    <string name="settings_about_body">الإصدار 0.4 — التحكّم الذكي والتمرير الهوائي Pro. صُمّم لتجربة تحكّم هوائي هادئة، دقيقة، وتحترم خصوصيتك.</string>
 </resources>

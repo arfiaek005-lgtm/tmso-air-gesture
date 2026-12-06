@@ -23,18 +23,17 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import com.example.MainActivity
 import com.example.R
-import com.example.cursor.CursorCoordinateMapper
 import com.example.data.AirMouseRuntimeBridge
 import com.example.data.CameraPermissionStatus
 import com.example.data.CameraTrackingState
+import com.example.data.ContextAwareGestureConfig
 import com.example.data.CursorConfig
 import com.example.data.DataStoreTmsoSettingsRepository
 import com.example.data.HandTrackingFrame
 import com.example.data.LocaleHelper
-import com.example.data.NormalizedPoint
 import com.example.data.SystemCursorState
 import com.example.data.SystemTrackingState
-import com.example.gestures.PinchTapStateMachine
+import com.example.gestures.ContextAwareGestureEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -51,13 +50,13 @@ class AirMouseTrackingService : Service(), LifecycleOwner {
     override val lifecycle: Lifecycle get() = lifecycleRegistry
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val pinchTapStateMachine = PinchTapStateMachine()
+    private val gestureEngine = ContextAwareGestureEngine()
 
     @Volatile
     private var currentCursorConfig = CursorConfig()
 
     @Volatile
-    private var currentCursorPoint = NormalizedPoint(0.5f, 0.5f)
+    private var currentGestureConfig = ContextAwareGestureConfig()
 
     private var cameraHandTracker: CameraHandTracker? = null
     private var displayManager: DisplayManager? = null
@@ -88,6 +87,7 @@ class AirMouseTrackingService : Service(), LifecycleOwner {
         serviceScope.launch {
             settingsRepo.userPreferences.collect { prefs ->
                 currentCursorConfig = prefs.cursorConfig
+                currentGestureConfig = prefs.gestureConfig
             }
         }
     }
@@ -147,15 +147,13 @@ class AirMouseTrackingService : Service(), LifecycleOwner {
         }
 
         if (cameraHandTracker != null) {
-            // Avoid duplicate camera instances if start is triggered twice
             return
         }
 
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
 
-        pinchTapStateMachine.reset()
-        currentCursorPoint = NormalizedPoint(0.5f, 0.5f)
+        gestureEngine.resetAll()
 
         val tracker = CameraHandTracker(
             context = applicationContext,
@@ -193,38 +191,37 @@ class AirMouseTrackingService : Service(), LifecycleOwner {
     }
 
     private fun processTrackedFrame(frame: HandTrackingFrame) {
-        val config = currentCursorConfig
-        val updatedPoint = if (frame.handDetected && frame.indexFingertip != null) {
-            CursorCoordinateMapper.mapAndSmooth(
-                fingertip = frame.indexFingertip,
-                previousCursor = currentCursorPoint,
-                config = config,
-                alreadyMirrored = true
-            ).also { currentCursorPoint = it }
-        } else {
-            currentCursorPoint
-        }
+        val cursorCfg = currentCursorConfig
+        val gestureCfg = currentGestureConfig
+        val activePkg = AirMouseRuntimeBridge.activePackageName.value
+        val nowMs = SystemClock.uptimeMillis()
+
+        val result = gestureEngine.processFrame(
+            frame = frame,
+            timestampMs = nowMs,
+            cursorConfig = cursorCfg,
+            gestureConfig = gestureCfg,
+            activePackageName = activePkg,
+            alreadyMirrored = true
+        )
 
         AirMouseRuntimeBridge.updateCursorState(
             SystemCursorState(
                 visible = true,
-                normalizedX = updatedPoint.x,
-                normalizedY = updatedPoint.y,
-                handDetected = frame.handDetected,
-                isPinching = frame.pinchDetected,
-                cursorDiameterDp = config.diameterDp
+                normalizedX = result.cursorPosition.x,
+                normalizedY = result.cursorPosition.y,
+                handDetected = result.handDetected,
+                isPinching = result.isPinching,
+                isDragging = result.isDragging,
+                gestureMode = result.gestureMode,
+                cursorDiameterDp = cursorCfg.diameterDp
             )
         )
 
-        val tapPoint = pinchTapStateMachine.onFrame(
-            handDetected = frame.handDetected,
-            isPinching = frame.pinchDetected,
-            cursorPosition = updatedPoint,
-            timestampMs = SystemClock.uptimeMillis()
-        )
-        if (tapPoint != null) {
-            AirMouseRuntimeBridge.emitTap(tapPoint)
-        }
+        result.tapPoint?.let { AirMouseRuntimeBridge.emitTap(it) }
+        result.dragEvent?.let { AirMouseRuntimeBridge.emitDrag(it) }
+        result.scrollEvent?.let { AirMouseRuntimeBridge.emitScroll(it) }
+        result.likeRequest?.let { AirMouseRuntimeBridge.emitLike(it) }
     }
 
     private fun stopTrackingAndSelf() {
@@ -239,7 +236,7 @@ class AirMouseTrackingService : Service(), LifecycleOwner {
     private fun cleanupTrackingResources() {
         cameraHandTracker?.stop()
         cameraHandTracker = null
-        pinchTapStateMachine.reset()
+        gestureEngine.resetAll()
         if (AirMouseRuntimeBridge.systemTrackingState.value !is SystemTrackingState.Error) {
             AirMouseRuntimeBridge.setTrackingState(SystemTrackingState.Stopped)
         } else {

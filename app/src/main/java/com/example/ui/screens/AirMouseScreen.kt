@@ -67,7 +67,9 @@ import com.example.data.AirMouseStatus
 import com.example.data.CameraPermissionStatus
 import com.example.data.CameraTrackingState
 import com.example.data.CursorConfig
+import com.example.data.GestureMode
 import com.example.data.HandTrackingFrame
+import com.example.data.LikeConfirmationStatus
 import com.example.data.SystemTrackingState
 import com.example.data.TmsoUiState
 import com.example.ui.components.CursorPreviewCanvas
@@ -208,6 +210,35 @@ fun AirMouseScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        StatusChip(
+                            label = stringResource(
+                                if (uiState.activeGestureMode == GestureMode.AIR_SCROLL) {
+                                    R.string.mode_air_scroll
+                                } else {
+                                    R.string.mode_pointer
+                                }
+                            ),
+                            tone = if (uiState.activeGestureMode == GestureMode.AIR_SCROLL) {
+                                StatusTone.ACCENT
+                            } else {
+                                StatusTone.SUCCESS
+                            }
+                        )
+                        uiState.latestGestureFeedback?.let { feedback ->
+                            Spacer(modifier = Modifier.height(6.dp))
+                            StatusChip(
+                                label = "${feedback.targetAppLabel}: ${feedback.detail}",
+                                tone = when (feedback.status) {
+                                    LikeConfirmationStatus.CONFIRMED_NODE,
+                                    LikeConfirmationStatus.ACTION_EXECUTED -> StatusTone.SUCCESS
+                                    LikeConfirmationStatus.ALREADY_LIKED,
+                                    LikeConfirmationStatus.DISPATCHED_FALLBACK_UNCONFIRMED -> StatusTone.NEUTRAL
+                                    LikeConfirmationStatus.UNAVAILABLE,
+                                    LikeConfirmationStatus.FAILED -> StatusTone.WARNING
+                                }
+                            )
+                        }
                         Spacer(modifier = Modifier.height(10.dp))
                         Surface(
                             shape = RoundedCornerShape(12.dp),

@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -7,15 +8,24 @@ import com.example.cursor.CursorCoordinateMapper
 import com.example.data.AccessibilityStatus
 import com.example.data.AirMouseRuntimeBridge
 import com.example.data.AirMouseStatus
+import com.example.data.AirScrollConfig
+import com.example.data.AppContextCategory
+import com.example.data.AppGestureRule
 import com.example.data.AppLanguage
 import com.example.data.AppThemeMode
 import com.example.data.CameraPermissionStatus
 import com.example.data.CameraTrackingState
+import com.example.data.ContextAwareGestureConfig
+import com.example.data.GestureAction
+import com.example.data.GestureTestTelemetry
 import com.example.data.HandTrackingFrame
 import com.example.data.NormalizedPoint
+import com.example.data.SmartLikeConfig
+import com.example.data.SmartPinchConfig
 import com.example.data.SystemTrackingState
 import com.example.data.TmsoSettingsRepository
 import com.example.data.TmsoUiState
+import com.example.gestures.ContextAwareGestureEngine
 import com.example.gestures.GestureCatalog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,15 +44,26 @@ class TmsoViewModel(
     )
     val uiState: StateFlow<TmsoUiState> = _uiState.asStateFlow()
 
+    private val testBenchEngine = ContextAwareGestureEngine()
+
     init {
         viewModelScope.launch {
             settingsRepository.userPreferences.collect { prefs ->
                 _uiState.update { current ->
+                    val cleanSaved = prefs.gestureConfig.sanitized()
+                    val nextDraft = if (current.hasUnsavedGestureChanges) {
+                        current.draftGestureConfig
+                    } else {
+                        cleanSaved
+                    }
                     current.copy(
                         cursorConfig = prefs.cursorConfig,
                         language = prefs.language,
                         themeMode = prefs.themeMode,
-                        showLandmarkOverlay = prefs.showLandmarkOverlay
+                        showLandmarkOverlay = prefs.showLandmarkOverlay,
+                        savedGestureConfig = cleanSaved,
+                        draftGestureConfig = nextDraft,
+                        hasUnsavedGestureChanges = nextDraft != cleanSaved
                     )
                 }
             }
@@ -52,6 +73,30 @@ class TmsoViewModel(
             AirMouseRuntimeBridge.systemTrackingState.collect { trackingState ->
                 _uiState.update { current ->
                     current.copy(systemTrackingState = trackingState)
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            AirMouseRuntimeBridge.gestureMode.collect { mode ->
+                _uiState.update { current ->
+                    current.copy(activeGestureMode = mode)
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            AirMouseRuntimeBridge.activePackageName.collect { pkg ->
+                _uiState.update { current ->
+                    current.copy(activeForegroundPackage = pkg)
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            AirMouseRuntimeBridge.latestGestureFeedback.collect { feedback ->
+                _uiState.update { current ->
+                    current.copy(latestGestureFeedback = feedback)
                 }
             }
         }
@@ -128,6 +173,11 @@ class TmsoViewModel(
                 } else {
                     current.airMouseStatus
                 },
+                isGestureTestBenchActive = if (effectiveCamera != CameraPermissionStatus.GRANTED) {
+                    false
+                } else {
+                    current.isGestureTestBenchActive
+                },
                 showCameraRationaleBanner = if (effectiveCamera == CameraPermissionStatus.GRANTED) {
                     false
                 } else {
@@ -150,7 +200,7 @@ class TmsoViewModel(
     }
 
     /**
-     * Primary V0.3 System-Wide Start/Stop action.
+     * Primary System-Wide Start/Stop action.
      * Ensures explicit camera permission and opt-in AccessibilityService before starting foreground tracking.
      */
     fun onSystemStartStopClicked(
@@ -179,9 +229,12 @@ class TmsoViewModel(
             return
         }
 
-        // Stop diagnostic preview first so there is never more than one active CameraX instance
+        // Stop in-app cameras first so there is never more than one active CameraX instance
         if (current.airMouseStatus == AirMouseStatus.ACTIVE_PREVIEW) {
             stopDiagnosticPreview()
+        }
+        if (current.isGestureTestBenchActive) {
+            stopGestureTestBench()
         }
 
         _uiState.update { it.copy(showAccessibilityPromptBanner = false) }
@@ -189,7 +242,7 @@ class TmsoViewModel(
     }
 
     /**
-     * Diagnostic in-app V0.2 preview toggle. Stops system-wide foreground tracking if running
+     * Diagnostic in-app preview toggle. Stops system-wide foreground tracking and test bench if running
      * to guarantee single-camera exclusivity.
      */
     fun onStartStopClicked(
@@ -207,6 +260,9 @@ class TmsoViewModel(
         ) {
             stopSystemTrackingService()
         }
+        if (current.isGestureTestBenchActive) {
+            stopGestureTestBench()
+        }
 
         if (current.cameraPermissionStatus == CameraPermissionStatus.GRANTED) {
             activateDiagnosticPreview()
@@ -215,9 +271,73 @@ class TmsoViewModel(
         }
     }
 
+    /**
+     * Gesture Studio "Test Gestures Before Saving" camera toggle.
+     */
+    fun toggleGestureTestBench(
+        stopSystemTrackingService: () -> Unit = {},
+        requestCameraPermission: () -> Unit
+    ) {
+        val current = _uiState.value
+        if (current.isGestureTestBenchActive) {
+            stopGestureTestBench()
+            return
+        }
+
+        if (current.systemTrackingState is SystemTrackingState.Active ||
+            current.systemTrackingState is SystemTrackingState.Starting
+        ) {
+            stopSystemTrackingService()
+        }
+        if (current.airMouseStatus == AirMouseStatus.ACTIVE_PREVIEW) {
+            stopDiagnosticPreview()
+        }
+
+        if (current.cameraPermissionStatus == CameraPermissionStatus.GRANTED) {
+            testBenchEngine.resetAll()
+            _uiState.update {
+                it.copy(
+                    isGestureTestBenchActive = true,
+                    gestureTestTelemetry = GestureTestTelemetry()
+                )
+            }
+        } else {
+            requestCameraPermission()
+        }
+    }
+
+    fun stopGestureTestBench() {
+        testBenchEngine.resetAll()
+        _uiState.update {
+            it.copy(
+                isGestureTestBenchActive = false,
+                gestureTestTelemetry = GestureTestTelemetry()
+            )
+        }
+    }
+
+    fun onGestureTestFrameProcessed(
+        frame: HandTrackingFrame,
+        timestampMs: Long = SystemClock.uptimeMillis()
+    ) {
+        val current = _uiState.value
+        val result = testBenchEngine.processFrame(
+            frame = frame,
+            timestampMs = timestampMs,
+            cursorConfig = current.cursorConfig,
+            gestureConfig = current.draftGestureConfig,
+            activePackageName = current.activeForegroundPackage,
+            alreadyMirrored = true
+        )
+        _uiState.update { state ->
+            state.copy(gestureTestTelemetry = result.telemetry)
+        }
+    }
+
     fun onCameraPermissionResult(
         granted: Boolean,
-        activateDiagnosticPreviewOnGrant: Boolean = false
+        activateDiagnosticPreviewOnGrant: Boolean = false,
+        activateTestBenchOnGrant: Boolean = false
     ) {
         if (granted) {
             _uiState.update { current ->
@@ -229,8 +349,17 @@ class TmsoViewModel(
                     } else {
                         current.airMouseStatus
                     },
+                    isGestureTestBenchActive = if (activateTestBenchOnGrant) {
+                        true
+                    } else {
+                        current.isGestureTestBenchActive
+                    },
                     showCameraRationaleBanner = false,
-                    showAccessibilityPromptBanner = if (!activateDiagnosticPreviewOnGrant && needsAccessibility) {
+                    showAccessibilityPromptBanner = if (
+                        !activateDiagnosticPreviewOnGrant &&
+                        !activateTestBenchOnGrant &&
+                        needsAccessibility
+                    ) {
                         true
                     } else {
                         current.showAccessibilityPromptBanner
@@ -242,6 +371,7 @@ class TmsoViewModel(
                 current.copy(
                     cameraPermissionStatus = CameraPermissionStatus.DENIED_AFTER_PROMPT,
                     airMouseStatus = AirMouseStatus.STANDBY,
+                    isGestureTestBenchActive = false,
                     cameraTrackingState = CameraTrackingState.Paused,
                     handFrame = HandTrackingFrame(),
                     showCameraRationaleBanner = true
@@ -278,6 +408,117 @@ class TmsoViewModel(
             current.copy(
                 handFrame = frame,
                 cursorPosition = updatedCursor
+            )
+        }
+    }
+
+    // Gesture Studio Draft Configuration Mutators
+    fun updateDraftPinchConfig(transform: (SmartPinchConfig) -> SmartPinchConfig) {
+        updateDraftConfig { draft ->
+            draft.copy(pinchConfig = transform(draft.pinchConfig).sanitized())
+        }
+    }
+
+    fun updateDraftScrollConfig(transform: (AirScrollConfig) -> AirScrollConfig) {
+        updateDraftConfig { draft ->
+            draft.copy(scrollConfig = transform(draft.scrollConfig).sanitized())
+        }
+    }
+
+    fun updateDraftLikeConfig(transform: (SmartLikeConfig) -> SmartLikeConfig) {
+        updateDraftConfig { draft ->
+            draft.copy(likeConfig = transform(draft.likeConfig).sanitized())
+        }
+    }
+
+    fun updateDraftOtherAppLikeAction(action: GestureAction) {
+        updateDraftConfig { draft ->
+            draft.copy(defaultOtherAppLikeAction = action)
+        }
+    }
+
+    fun updateDraftAppRule(
+        ruleId: String,
+        transform: (AppGestureRule) -> AppGestureRule
+    ) {
+        updateDraftConfig { draft ->
+            draft.copy(
+                appRules = draft.appRules.map { rule ->
+                    if (rule.id == ruleId) transform(rule) else rule
+                }
+            )
+        }
+    }
+
+    fun addOrUpdateCustomAppRule(
+        packageName: String,
+        label: String,
+        action: GestureAction
+    ) {
+        val cleanPkg = packageName.trim()
+        if (cleanPkg.isEmpty()) return
+        val cleanLabel = label.trim().ifEmpty { cleanPkg.substringAfterLast('.') }
+        updateDraftConfig { draft ->
+            val existing = draft.appRules.firstOrNull {
+                it.packageName.equals(cleanPkg, ignoreCase = true)
+            }
+            val updatedRules = if (existing != null) {
+                draft.appRules.map {
+                    if (it.id == existing.id) it.copy(label = cleanLabel, smartLikeAction = action) else it
+                }
+            } else {
+                draft.appRules + AppGestureRule(
+                    id = "custom_${cleanPkg.lowercase()}",
+                    packageName = cleanPkg,
+                    category = AppContextCategory.fromPackageName(cleanPkg),
+                    label = cleanLabel,
+                    smartLikeAction = action,
+                    airScrollEnabled = true
+                )
+            }
+            draft.copy(appRules = updatedRules)
+        }
+    }
+
+    fun saveDraftGestureConfig() {
+        val toSave = _uiState.value.draftGestureConfig.sanitized()
+        viewModelScope.launch {
+            settingsRepository.updateGestureConfig(toSave)
+            _uiState.update { current ->
+                current.copy(
+                    savedGestureConfig = toSave,
+                    draftGestureConfig = toSave,
+                    hasUnsavedGestureChanges = false
+                )
+            }
+        }
+    }
+
+    fun revertDraftGestureConfig() {
+        _uiState.update { current ->
+            current.copy(
+                draftGestureConfig = current.savedGestureConfig,
+                hasUnsavedGestureChanges = false
+            )
+        }
+    }
+
+    fun resetGestureDefaultsToDraft() {
+        val defaults = ContextAwareGestureConfig()
+        _uiState.update { current ->
+            current.copy(
+                draftGestureConfig = defaults,
+                hasUnsavedGestureChanges = defaults != current.savedGestureConfig
+            )
+        }
+    }
+
+    private fun updateDraftConfig(transform: (ContextAwareGestureConfig) -> ContextAwareGestureConfig) {
+        _uiState.update { current ->
+            val nextDraft = transform(current.draftGestureConfig).sanitized()
+            current.copy(
+                draftGestureConfig = nextDraft,
+                hasUnsavedGestureChanges = nextDraft != current.savedGestureConfig
             )
         }
     }

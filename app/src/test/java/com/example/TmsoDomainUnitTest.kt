@@ -18,10 +18,31 @@ import com.example.data.NormalizedPoint
 import com.example.data.ScreenBounds
 import com.example.data.SystemCursorState
 import com.example.data.SystemTrackingState
+import com.example.accessibility.AccessibilityLikeNodeMatcher
+import com.example.accessibility.AccessibilityNodeSnapshot
+import com.example.accessibility.NodeLikeMatchResult
+import com.example.data.AirScrollConfig
+import com.example.data.AppContextCategory
+import com.example.data.AppGestureRule
+import com.example.data.ContextAwareGestureConfig
+import com.example.data.GestureAction
+import com.example.data.GestureConfigSerializer
+import com.example.data.GestureMode
+import com.example.data.ScrollActivationGesture
+import com.example.data.ScrollExitGesture
+import com.example.data.SmartLikeConfig
+import com.example.data.SmartLikeTrigger
+import com.example.data.SmartPinchConfig
+import com.example.data.DragGestureEvent
+import com.example.gestures.AirScrollStateMachine
+import com.example.gestures.ContextAwareGestureEngine
 import com.example.gestures.GestureCatalog
 import com.example.gestures.GesturePipeline
+import com.example.gestures.HandPostureMetrics
 import com.example.gestures.PinchGestureRecognizer
 import com.example.gestures.PinchTapStateMachine
+import com.example.gestures.SmartLikeStateMachine
+import com.example.gestures.SmartPinchStateMachine
 import com.example.ui.TmsoViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -129,28 +150,22 @@ class TmsoDomainUnitTest {
         val machine = PinchTapStateMachine(minTapCooldownMs = 300L)
         val pos = NormalizedPoint(0.42f, 0.65f)
 
-        // Open hand -> no tap
         assertNull(machine.onFrame(handDetected = true, isPinching = false, cursorPosition = pos, timestampMs = 100L))
 
-        // Pinch rising edge -> fires once
         val firstTap = machine.onFrame(handDetected = true, isPinching = true, cursorPosition = pos, timestampMs = 200L)
         assertNotNull(firstTap)
         assertEquals(pos, firstTap)
 
-        // Held pinch -> suppressed (even past cooldown window)
         assertNull(machine.onFrame(handDetected = true, isPinching = true, cursorPosition = pos, timestampMs = 250L))
         assertNull(machine.onFrame(handDetected = true, isPinching = true, cursorPosition = pos, timestampMs = 600L))
 
-        // Hand loss resets hold, and re-pinch fires once elapsed >= cooldown
         assertNull(machine.onFrame(handDetected = false, isPinching = true, cursorPosition = pos, timestampMs = 650L))
         val afterLossTap = machine.onFrame(handDetected = true, isPinching = true, cursorPosition = pos, timestampMs = 700L)
         assertNotNull(afterLossTap)
 
-        // Release and immediate re-pinch within cooldown (800 - 700 = 100ms < 300ms) -> suppressed
         assertNull(machine.onFrame(handDetected = true, isPinching = false, cursorPosition = pos, timestampMs = 750L))
         assertNull(machine.onFrame(handDetected = true, isPinching = true, cursorPosition = pos, timestampMs = 800L))
 
-        // Release and re-pinch after cooldown (1050 - 700 = 350ms >= 300ms) -> fires
         assertNull(machine.onFrame(handDetected = true, isPinching = false, cursorPosition = pos, timestampMs = 900L))
         val secondTap = machine.onFrame(handDetected = true, isPinching = true, cursorPosition = pos, timestampMs = 1050L)
         assertNotNull(secondTap)
@@ -158,35 +173,20 @@ class TmsoDomainUnitTest {
 
     @Test
     fun `pinch gesture recognizer detects pinch accurately based on palm scale`() {
-        val baseLandmarks = MutableList(21) { NormalizedPoint(0.5f, 0.5f) }
-        baseLandmarks[0] = NormalizedPoint(0.5f, 0.8f) // wrist
-        baseLandmarks[9] = NormalizedPoint(0.5f, 0.4f) // middle MCP -> palm span = 0.4
+        val frame = buildPinchFrame(pinchGap = 0.04f)
+        assertTrue(PinchGestureRecognizer.evaluate(frame))
+        assertEquals(true, GesturePipeline().evaluateAll(frame)["gesture_pinch_click"])
 
-        // Pinching: thumb #4 and index #8 very close (dist = 0.04 -> ratio 0.10 <= 0.36)
-        baseLandmarks[4] = NormalizedPoint(0.48f, 0.30f)
-        baseLandmarks[8] = NormalizedPoint(0.52f, 0.30f)
-        val pinchFrame = HandTrackingFrame(
-            handDetected = true,
-            landmarks = baseLandmarks.toList(),
-            indexFingertip = baseLandmarks[8],
-            thumbTip = baseLandmarks[4]
-        )
-        assertTrue(PinchGestureRecognizer.evaluate(pinchFrame))
-        assertEquals(true, GesturePipeline().evaluateAll(pinchFrame)["gesture_pinch_click"])
-
-        // Open hand: thumb #4 and index #8 far apart (dist = 0.24 -> ratio 0.60 > 0.36)
-        baseLandmarks[4] = NormalizedPoint(0.35f, 0.30f)
-        baseLandmarks[8] = NormalizedPoint(0.59f, 0.30f)
-        val openFrame = pinchFrame.copy(landmarks = baseLandmarks.toList())
+        val openFrame = buildPinchFrame(pinchGap = 0.24f)
         assertFalse(PinchGestureRecognizer.evaluate(openFrame))
     }
 
     @Test
-    fun `gesture catalog separates v03 system-wide gestures from planned gestures`() {
+    fun `gesture catalog separates v04 system-wide gestures from planned gestures`() {
         val mappings = GestureCatalog.getMappings()
         assertEquals(7, mappings.size)
-        assertEquals(2, mappings.count { it.availability == GestureAvailability.SYSTEM_WIDE_V03 })
-        assertEquals(5, mappings.count { it.availability == GestureAvailability.PLANNED })
+        assertEquals(5, mappings.count { it.availability == GestureAvailability.SYSTEM_WIDE_V03 })
+        assertEquals(2, mappings.count { it.availability == GestureAvailability.PLANNED })
     }
 
     @Test
@@ -194,6 +194,306 @@ class TmsoDomainUnitTest {
         assertEquals(AppLanguage.ARABIC, LocaleHelper.resolveInitialLanguage(Locale.forLanguageTag("ar-SA")))
         assertEquals(AppLanguage.ENGLISH, LocaleHelper.resolveInitialLanguage(Locale.forLanguageTag("en-US")))
         assertEquals(AppLanguage.ENGLISH, LocaleHelper.resolveInitialLanguage(Locale.forLanguageTag("fr-FR")))
+    }
+
+    @Test
+    fun `smart pinch enforces stability, hysteresis, debounce, drag, and long-press`() {
+        val machine = SmartPinchStateMachine()
+        val config = SmartPinchConfig(
+            enterThresholdRatio = 0.30f,
+            hysteresisGap = 0.12f,
+            stabilityDurationMs = 60L,
+            debounceCooldownMs = 300L,
+            allowDragAndLongPress = true,
+            longPressThresholdMs = 320L
+        )
+        val anchor = NormalizedPoint(0.50f, 0.50f)
+
+        // Short jitter pulse (30ms < 60ms) resets back to IDLE without engaging
+        assertFalse(machine.onFrame(true, 0.25f, anchor, 100L, config).isPinched)
+        assertFalse(machine.onFrame(true, 0.35f, anchor, 130L, config).isPinched)
+
+        // Stable pinch >= 60ms engages and holds inside hysteresis band (0.36 < release 0.42)
+        assertFalse(machine.onFrame(true, 0.24f, anchor, 200L, config).isPinched)
+        val engaged = machine.onFrame(true, 0.24f, anchor, 270L, config)
+        assertTrue(engaged.isPinched)
+        val heldInHysteresis = machine.onFrame(true, 0.36f, anchor, 310L, config)
+        assertTrue(heldInHysteresis.isPinched)
+        assertNull(heldInHysteresis.tapPoint)
+
+        // Release above releaseThresholdRatio (0.45 >= 0.42) fires single tap
+        val tapped = machine.onFrame(true, 0.45f, anchor, 350L, config)
+        assertEquals(anchor, tapped.tapPoint)
+
+        // Re-pinch within debounce cooldown (65ms + < 300ms) suppresses duplicate click
+        machine.onFrame(true, 0.22f, anchor, 400L, config)
+        machine.onFrame(true, 0.22f, anchor, 470L, config)
+        val suppressedTap = machine.onFrame(true, 0.46f, anchor, 520L, config)
+        assertNull(suppressedTap.tapPoint)
+
+        // Long press & Drag after cooldown: hold >= 320ms triggers LongPress and no release tap
+        machine.onFrame(true, 0.22f, anchor, 1000L, config)
+        machine.onFrame(true, 0.22f, anchor, 1070L, config)
+        val longPressEval = machine.onFrame(true, 0.24f, anchor, 1400L, config)
+        assertTrue(longPressEval.dragEvent is DragGestureEvent.LongPress)
+        val afterLongPressRelease = machine.onFrame(true, 0.46f, anchor, 1450L, config)
+        assertNull(afterLongPressRelease.tapPoint)
+
+        // Move past drag slop enters DRAGGING -> Move -> End
+        machine.onFrame(true, 0.22f, anchor, 2000L, config)
+        machine.onFrame(true, 0.22f, anchor, 2070L, config)
+        val dragStart = machine.onFrame(true, 0.22f, NormalizedPoint(0.56f, 0.50f), 2120L, config)
+        assertTrue(dragStart.isDragging)
+        assertTrue(dragStart.dragEvent is DragGestureEvent.Start)
+        val dragEnd = machine.onFrame(true, 0.46f, NormalizedPoint(0.62f, 0.50f), 2200L, config)
+        assertTrue(dragEnd.dragEvent is DragGestureEvent.End)
+    }
+
+    @Test
+    fun `air scroll pro activates with hold, stops in dead zone, accelerates on fast movement, and exits cleanly`() {
+        val machine = AirScrollStateMachine(minDispatchIntervalMs = 150L, transitionCooldownMs = 400L)
+        val config = AirScrollConfig(
+            activationGesture = ScrollActivationGesture.TWO_FINGER_HOLD,
+            exitGesture = ScrollExitGesture.OPEN_PALM_HOLD,
+            activationHoldMs = 250L,
+            exitHoldMs = 220L,
+            sensitivity = 1.25f,
+            acceleration = 0.7f,
+            deadZone = 0.03f,
+            smoothingPercent = 20,
+            naturalDirection = true
+        )
+
+        // Hold two fingers across 260ms -> activates scroll mode
+        val twoFingersStart = buildMetrics(palmCenterY = 0.50f, twoFingerPose = true)
+        assertFalse(machine.onFrame(twoFingersStart, 100L, config).isScrollModeActive)
+        val activated = machine.onFrame(twoFingersStart, 360L, config)
+        assertTrue(activated.isScrollModeActive)
+        assertTrue(activated.transitionActivated)
+
+        // Small jitter inside dead zone (< 0.03) -> stays still, no dispatch
+        val tinyShift = buildMetrics(palmCenterY = 0.508f, twoFingerPose = true)
+        val stillEval = machine.onFrame(tinyShift, 600L, config)
+        assertTrue(stillEval.isStill)
+        assertNull(stillEval.dispatchEvent)
+
+        // Slow steady upward movement -> moderate scroll fraction
+        val slowMove = buildMetrics(palmCenterY = 0.43f, twoFingerPose = true)
+        val slowEval = machine.onFrame(slowMove, 1050L, config)
+        assertNotNull(slowEval.dispatchEvent)
+        val slowMag = kotlin.math.abs(slowEval.dispatchEvent!!.deltaYFraction)
+
+        // Fast sweep movement -> stronger accelerated scroll fraction
+        val fastMove = buildMetrics(palmCenterY = 0.25f, twoFingerPose = true)
+        val fastEval = machine.onFrame(fastMove, 1220L, config)
+        assertNotNull(fastEval.dispatchEvent)
+        val fastMag = kotlin.math.abs(fastEval.dispatchEvent!!.deltaYFraction)
+        assertTrue("Expected fast scroll ($fastMag) > slow scroll ($slowMag)", fastMag > slowMag)
+
+        // Open palm hold >= 220ms exits back to pointer mode
+        val openPalm = buildMetrics(palmCenterY = 0.30f, openPalmPose = true)
+        assertTrue(machine.onFrame(openPalm, 1400L, config).isScrollModeActive)
+        val exited = machine.onFrame(openPalm, 1650L, config)
+        assertFalse(exited.isScrollModeActive)
+        assertTrue(exited.transitionDeactivated)
+    }
+
+    @Test
+    fun `smart like distinguishes thumb-middle snap from pinch, fires once, and enforces release plus cooldown`() {
+        val machine = SmartLikeStateMachine()
+        val config = SmartLikeConfig(
+            trigger = SmartLikeTrigger.THUMB_MIDDLE_SNAP,
+            snapThresholdRatio = 0.34f,
+            stabilityHoldMs = 100L,
+            cooldownMs = 500L
+        )
+
+        // Ordinary thumb-index pinch (pinchRatio = 0.15, thumbMiddleRatio = 0.25) MUST NOT trigger Smart Like
+        val pinchMetrics = buildMetrics(pinchRatio = 0.15f, thumbMiddleRatio = 0.25f)
+        assertFalse(machine.onFrame(pinchMetrics, 100L, config).isCandidateOrHeld)
+        assertFalse(machine.onFrame(pinchMetrics, 300L, config).triggered)
+
+        // Valid Thumb-Middle Snap (thumbMiddleRatio = 0.24 <= 0.34 AND pinchRatio = 0.55 >= 0.48)
+        val snapMetrics = buildMetrics(pinchRatio = 0.55f, thumbMiddleRatio = 0.24f)
+        assertFalse(machine.onFrame(snapMetrics, 400L, config).triggered)
+        val triggered = machine.onFrame(snapMetrics, 510L, config)
+        assertTrue(triggered.triggered)
+        assertTrue(triggered.latchedWaitingRelease)
+
+        // Continued hold must NOT re-trigger even after cooldown expires without clear release
+        val stillHeld = machine.onFrame(snapMetrics, 1200L, config)
+        assertFalse(stillHeld.triggered)
+        assertTrue(stillHeld.latchedWaitingRelease)
+
+        // Release clears latch, but re-snap inside cooldown (1350 - 510 = 840 >= 500; test inside 500ms first)
+        val releaseMetrics = buildMetrics(pinchRatio = 0.65f, thumbMiddleRatio = 0.70f)
+        assertFalse(machine.onFrame(releaseMetrics, 600L, config).latchedWaitingRelease)
+        machine.onFrame(snapMetrics, 700L, config)
+        val withinCooldown = machine.onFrame(snapMetrics, 820L, config)
+        assertFalse(withinCooldown.triggered)
+
+        // Release and snap after cooldown -> fires cleanly
+        machine.onFrame(releaseMetrics, 900L, config)
+        machine.onFrame(snapMetrics, 1050L, config)
+        val secondLike = machine.onFrame(snapMetrics, 1170L, config)
+        assertTrue(secondLike.triggered)
+    }
+
+    @Test
+    fun `smart like supports thumb-up mode and detects thumb-up posture without false positives`() {
+        val machine = SmartLikeStateMachine()
+        val config = SmartLikeConfig(
+            trigger = SmartLikeTrigger.THUMB_UP,
+            stabilityHoldMs = 80L,
+            cooldownMs = 400L
+        )
+        val thumbUp = buildMetrics(thumbUpPose = true)
+        assertFalse(machine.onFrame(thumbUp, 100L, config).triggered)
+        assertTrue(machine.onFrame(thumbUp, 190L, config).triggered)
+    }
+
+    @Test
+    fun `context aware gesture engine prevents conflicts and resolves per-app rules`() {
+        val engine = ContextAwareGestureEngine()
+        val cursorConfig = CursorConfig()
+        val gestureConfig = ContextAwareGestureConfig(
+            scrollConfig = AirScrollConfig(activationHoldMs = 150L, exitHoldMs = 150L),
+            likeConfig = SmartLikeConfig(stabilityHoldMs = 60L, cooldownMs = 350L),
+            defaultOtherAppLikeAction = GestureAction.NAVIGATE_BACK,
+            appRules = ContextAwareGestureConfig.defaultAppRules() + AppGestureRule(
+                id = "custom_notes",
+                packageName = "com.example.notes",
+                category = AppContextCategory.OTHER,
+                label = "Notes",
+                smartLikeAction = GestureAction.DOUBLE_TAP_AT_CURSOR,
+                airScrollEnabled = false
+            )
+        )
+
+        // Verify per-app resolution
+        assertEquals(GestureAction.SMART_LIKE, gestureConfig.resolveLikeAction("com.instagram.android"))
+        assertEquals(GestureAction.SMART_LIKE, gestureConfig.resolveLikeAction("com.zhiliaoapp.musically"))
+        assertEquals(GestureAction.SMART_LIKE, gestureConfig.resolveLikeAction("com.google.android.youtube"))
+        assertEquals(GestureAction.DOUBLE_TAP_AT_CURSOR, gestureConfig.resolveLikeAction("com.example.notes"))
+        assertEquals(GestureAction.NAVIGATE_BACK, gestureConfig.resolveLikeAction("com.android.chrome"))
+        assertFalse(gestureConfig.isAirScrollAllowedForApp("com.example.notes"))
+
+        // Enter Air Scroll Pro on Instagram via two-finger hold -> pointer pinch clicks suppressed while in AIR_SCROLL
+        val twoFingerFrame = buildLandmarksFrame(twoFingerPose = true, indexTip = NormalizedPoint(0.2f, 0.2f))
+        engine.processFrame(twoFingerFrame, 100L, cursorConfig, gestureConfig, "com.instagram.android")
+        val scrollActivated = engine.processFrame(twoFingerFrame, 280L, cursorConfig, gestureConfig, "com.instagram.android")
+        assertEquals(GestureMode.AIR_SCROLL, scrollActivated.gestureMode)
+        val cursorBefore = scrollActivated.cursorPosition
+
+        // Even if index-thumb pinch occurs in AIR_SCROLL mode, tap/cursor move is blocked so scrolling doesn't interfere
+        val pinchWhileScrolling = buildPinchFrame(pinchGap = 0.02f)
+        val duringScroll = engine.processFrame(pinchWhileScrolling, 350L, cursorConfig, gestureConfig, "com.instagram.android")
+        assertEquals(GestureMode.AIR_SCROLL, duringScroll.gestureMode)
+        assertNull(duringScroll.tapPoint)
+        assertEquals(cursorBefore, duringScroll.cursorPosition)
+
+        // Smart Like resolves Instagram SMART_LIKE action and emits request without triggering pinch tap
+        val snapFrame = buildThumbMiddleSnapFrame()
+        engine.processFrame(snapFrame, 420L, cursorConfig, gestureConfig, "com.instagram.android")
+        val likeEval = engine.processFrame(snapFrame, 520L, cursorConfig, gestureConfig, "com.instagram.android")
+        assertNotNull(likeEval.likeRequest)
+        assertEquals(GestureAction.SMART_LIKE, likeEval.likeRequest?.action)
+        assertNull(likeEval.tapPoint)
+    }
+
+    @Test
+    fun `accessibility like node matcher identifies target apps and blocks already liked or negative nodes`() {
+        val instaLike = AccessibilityNodeSnapshot(
+            viewIdResourceName = "com.instagram.android:id/clips_like_button",
+            contentDescription = "Like",
+            text = null,
+            isClickable = true,
+            isCheckable = false,
+            isChecked = false,
+            isSelected = false,
+            isEnabled = true
+        )
+        assertEquals(
+            NodeLikeMatchResult.CLICKABLE_LIKE,
+            AccessibilityLikeNodeMatcher.evaluateSnapshot(instaLike, AppContextCategory.INSTAGRAM)
+        )
+
+        val instaAlreadyLiked = instaLike.copy(isSelected = true, contentDescription = "Unlike")
+        assertEquals(
+            NodeLikeMatchResult.ALREADY_LIKED,
+            AccessibilityLikeNodeMatcher.evaluateSnapshot(instaAlreadyLiked, AppContextCategory.INSTAGRAM)
+        )
+
+        val tiktokLike = AccessibilityNodeSnapshot(
+            viewIdResourceName = "com.zhiliaoapp.musically:id/digg",
+            contentDescription = "Like video",
+            text = null,
+            isClickable = true,
+            isCheckable = false,
+            isChecked = false,
+            isSelected = false,
+            isEnabled = true
+        )
+        assertEquals(
+            NodeLikeMatchResult.CLICKABLE_LIKE,
+            AccessibilityLikeNodeMatcher.evaluateSnapshot(tiktokLike, AppContextCategory.TIKTOK)
+        )
+
+        val youtubeDislike = AccessibilityNodeSnapshot(
+            viewIdResourceName = "com.google.android.youtube:id/reel_dislike_button",
+            contentDescription = "Dislike this video",
+            text = null,
+            isClickable = true,
+            isCheckable = false,
+            isChecked = false,
+            isSelected = false,
+            isEnabled = true
+        )
+        assertEquals(
+            NodeLikeMatchResult.NOT_A_MATCH,
+            AccessibilityLikeNodeMatcher.evaluateSnapshot(youtubeDislike, AppContextCategory.YOUTUBE)
+        )
+    }
+
+    @Test
+    fun `viewmodel stages draft gesture config, updates test bench telemetry, and saves or reverts`() = runTest {
+        val repo = InMemoryTmsoSettingsRepository()
+        val viewModel = TmsoViewModel(settingsRepository = repo)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.hasUnsavedGestureChanges)
+
+        // Stage draft edit without saving
+        viewModel.updateDraftScrollConfig { it.copy(sensitivity = 2.0f) }
+        assertTrue(viewModel.uiState.value.hasUnsavedGestureChanges)
+        assertEquals(2.0f, viewModel.uiState.value.draftGestureConfig.scrollConfig.sensitivity, 0.001f)
+        assertEquals(
+            AirScrollConfig.DEFAULT_SCROLL_SENSITIVITY,
+            viewModel.uiState.value.savedGestureConfig.scrollConfig.sensitivity,
+            0.001f
+        )
+
+        // Grant camera and run live gesture test bench
+        viewModel.onCameraPermissionResult(granted = true, activateTestBenchOnGrant = true)
+        assertTrue(viewModel.uiState.value.isGestureTestBenchActive)
+        viewModel.onGestureTestFrameProcessed(buildPinchFrame(pinchGap = 0.03f), timestampMs = 100L)
+        assertTrue(viewModel.uiState.value.gestureTestTelemetry.handDetected)
+
+        // Save draft -> persists to repository and clears unsaved flag
+        viewModel.saveDraftGestureConfig()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.hasUnsavedGestureChanges)
+        assertEquals(2.0f, viewModel.uiState.value.savedGestureConfig.scrollConfig.sensitivity, 0.001f)
+
+        // Another edit -> revert restores saved config
+        viewModel.updateDraftLikeConfig { it.copy(trigger = SmartLikeTrigger.THUMB_UP) }
+        assertTrue(viewModel.uiState.value.hasUnsavedGestureChanges)
+        viewModel.revertDraftGestureConfig()
+        assertFalse(viewModel.uiState.value.hasUnsavedGestureChanges)
+        assertEquals(
+            SmartLikeTrigger.THUMB_MIDDLE_SNAP,
+            viewModel.uiState.value.draftGestureConfig.likeConfig.trigger
+        )
     }
 
     @Test
@@ -207,7 +507,6 @@ class TmsoDomainUnitTest {
         assertEquals(AccessibilityStatus.DISABLED, viewModel.uiState.value.accessibilityStatus)
         assertEquals(SystemTrackingState.Stopped, viewModel.uiState.value.systemTrackingState)
 
-        // 1. Missing camera permission triggers camera request first
         var cameraRequested = 0
         var accessibilityMissing = 0
         var serviceStarted = 0
@@ -223,7 +522,6 @@ class TmsoDomainUnitTest {
         assertEquals(0, accessibilityMissing)
         assertEquals(0, serviceStarted)
 
-        // 2. Grant camera permission while accessibility is still disabled -> prompts accessibility
         viewModel.onCameraPermissionResult(granted = true)
         assertEquals(CameraPermissionStatus.GRANTED, viewModel.uiState.value.cameraPermissionStatus)
         assertTrue(viewModel.uiState.value.showAccessibilityPromptBanner)
@@ -237,7 +535,6 @@ class TmsoDomainUnitTest {
         assertEquals(1, accessibilityMissing)
         assertEquals(0, serviceStarted)
 
-        // 3. Enable accessibility via bridge -> system start succeeds
         AirMouseRuntimeBridge.setAccessibilityConnected(true)
         advanceUntilIdle()
         assertEquals(AccessibilityStatus.ENABLED, viewModel.uiState.value.accessibilityStatus)
@@ -251,7 +548,6 @@ class TmsoDomainUnitTest {
         )
         assertEquals(1, serviceStarted)
 
-        // 4. Bridge active state updates ViewModel cursor & stops cleanly on tap
         AirMouseRuntimeBridge.setTrackingState(SystemTrackingState.Active)
         AirMouseRuntimeBridge.updateCursorState(
             SystemCursorState(visible = true, normalizedX = 0.72f, normalizedY = 0.31f, handDetected = true)
@@ -269,7 +565,6 @@ class TmsoDomainUnitTest {
         )
         assertEquals(1, serviceStopped)
 
-        // 5. Revoking camera permission while active requests service stop
         var revokedStopCalled = false
         viewModel.syncSystemPermissions(
             cameraStatus = CameraPermissionStatus.NOT_GRANTED,
@@ -289,7 +584,6 @@ class TmsoDomainUnitTest {
         viewModel.onStartStopClicked(requestCameraPermission = { permissionRequested = true })
         assertTrue(permissionRequested)
 
-        // Deny then grant for diagnostic preview
         viewModel.onCameraPermissionResult(granted = false)
         assertEquals(CameraPermissionStatus.DENIED_AFTER_PROMPT, viewModel.uiState.value.cameraPermissionStatus)
         assertTrue(viewModel.uiState.value.showCameraRationaleBanner)
@@ -298,7 +592,6 @@ class TmsoDomainUnitTest {
         assertEquals(CameraPermissionStatus.GRANTED, viewModel.uiState.value.cameraPermissionStatus)
         assertEquals(AirMouseStatus.ACTIVE_PREVIEW, viewModel.uiState.value.airMouseStatus)
 
-        // Process live hand frame -> cursor moves toward fingertip
         viewModel.onCameraTrackingStateChanged(CameraTrackingState.Running)
         viewModel.onHandFrameProcessed(
             HandTrackingFrame(
@@ -310,7 +603,6 @@ class TmsoDomainUnitTest {
         assertTrue(viewModel.uiState.value.cursorPosition.x > 0.5f)
         assertTrue(viewModel.uiState.value.cursorPosition.y < 0.5f)
 
-        // Language & theme persistence
         viewModel.updateLanguage(AppLanguage.ARABIC)
         viewModel.updateThemeMode(AppThemeMode.DARK)
         viewModel.updateSmoothingPercent(80)
@@ -319,9 +611,100 @@ class TmsoDomainUnitTest {
         assertEquals(AppThemeMode.DARK, viewModel.uiState.value.themeMode)
         assertEquals(80, viewModel.uiState.value.cursorConfig.smoothingPercent)
 
-        // Stop resets diagnostic tracking state
         viewModel.onStartStopClicked(requestCameraPermission = { })
         assertEquals(AirMouseStatus.STANDBY, viewModel.uiState.value.airMouseStatus)
         assertEquals(CameraTrackingState.Paused, viewModel.uiState.value.cameraTrackingState)
+    }
+
+    private fun buildPinchFrame(pinchGap: Float): HandTrackingFrame {
+        val baseLandmarks = MutableList(21) { NormalizedPoint(0.5f, 0.5f) }
+        baseLandmarks[0] = NormalizedPoint(0.5f, 0.8f)
+        baseLandmarks[5] = NormalizedPoint(0.45f, 0.45f)
+        baseLandmarks[9] = NormalizedPoint(0.5f, 0.4f)
+        baseLandmarks[17] = NormalizedPoint(0.58f, 0.48f)
+        baseLandmarks[4] = NormalizedPoint(0.50f - pinchGap / 2f, 0.30f)
+        baseLandmarks[8] = NormalizedPoint(0.50f + pinchGap / 2f, 0.30f)
+        return HandTrackingFrame(
+            handDetected = true,
+            landmarks = baseLandmarks.toList(),
+            indexFingertip = baseLandmarks[8],
+            thumbTip = baseLandmarks[4]
+        )
+    }
+
+    private fun buildThumbMiddleSnapFrame(): HandTrackingFrame {
+        val lm = MutableList(21) { NormalizedPoint(0.5f, 0.6f) }
+        lm[0] = NormalizedPoint(0.5f, 0.8f)
+        lm[5] = NormalizedPoint(0.44f, 0.50f)
+        lm[9] = NormalizedPoint(0.50f, 0.48f)
+        lm[17] = NormalizedPoint(0.58f, 0.52f)
+        // Thumb & Middle touching
+        lm[4] = NormalizedPoint(0.49f, 0.36f)
+        lm[12] = NormalizedPoint(0.52f, 0.36f)
+        // Index far away so pinchRatio stays well above safe separation
+        lm[6] = NormalizedPoint(0.32f, 0.36f)
+        lm[8] = NormalizedPoint(0.26f, 0.24f)
+        return HandTrackingFrame(
+            handDetected = true,
+            landmarks = lm.toList(),
+            indexFingertip = lm[8],
+            thumbTip = lm[4]
+        )
+    }
+
+    private fun buildLandmarksFrame(
+        twoFingerPose: Boolean = false,
+        indexTip: NormalizedPoint = NormalizedPoint(0.42f, 0.18f)
+    ): HandTrackingFrame {
+        val lm = MutableList(21) { NormalizedPoint(0.5f, 0.65f) }
+        lm[0] = NormalizedPoint(0.5f, 0.85f)
+        lm[5] = NormalizedPoint(0.42f, 0.55f)
+        lm[9] = NormalizedPoint(0.50f, 0.52f)
+        lm[17] = NormalizedPoint(0.60f, 0.56f)
+        lm[3] = NormalizedPoint(0.30f, 0.62f)
+        lm[4] = NormalizedPoint(0.24f, 0.56f)
+        if (twoFingerPose) {
+            lm[6] = NormalizedPoint(0.42f, 0.36f)
+            lm[8] = indexTip
+            lm[10] = NormalizedPoint(0.50f, 0.36f)
+            lm[12] = NormalizedPoint(0.50f, 0.18f)
+            lm[14] = NormalizedPoint(0.55f, 0.58f)
+            lm[16] = NormalizedPoint(0.55f, 0.68f)
+            lm[18] = NormalizedPoint(0.60f, 0.60f)
+            lm[20] = NormalizedPoint(0.60f, 0.70f)
+        }
+        return HandTrackingFrame(
+            handDetected = true,
+            landmarks = lm.toList(),
+            indexFingertip = lm[8],
+            thumbTip = lm[4]
+        )
+    }
+
+    private fun buildMetrics(
+        palmCenterY: Float = 0.5f,
+        pinchRatio: Float = 0.65f,
+        thumbMiddleRatio: Float = 0.65f,
+        twoFingerPose: Boolean = false,
+        openPalmPose: Boolean = false,
+        thumbUpPose: Boolean = false
+    ): HandPostureMetrics {
+        return HandPostureMetrics(
+            handDetected = true,
+            palmScale = 0.28f,
+            pinchRatio = pinchRatio,
+            thumbMiddleRatio = thumbMiddleRatio,
+            indexTip = NormalizedPoint(0.5f, palmCenterY - 0.15f),
+            palmCenter = NormalizedPoint(0.5f, palmCenterY),
+            isIndexExtended = twoFingerPose || openPalmPose,
+            isMiddleExtended = twoFingerPose || openPalmPose,
+            isRingExtended = openPalmPose,
+            isPinkyExtended = openPalmPose,
+            isIndexCurled = thumbUpPose,
+            isMiddleCurled = thumbUpPose,
+            isRingCurled = thumbUpPose,
+            isPinkyCurled = thumbUpPose,
+            isThumbUpPose = thumbUpPose
+        )
     }
 }

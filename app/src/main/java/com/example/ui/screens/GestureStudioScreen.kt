@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,16 +17,24 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.Pinch
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Swipe
 import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,22 +43,42 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.AirScrollConfig
+import com.example.data.AppGestureRule
+import com.example.data.GestureAction
 import com.example.data.GestureAvailability
 import com.example.data.GestureMapping
+import com.example.data.HandTrackingFrame
+import com.example.data.SmartLikeConfig
+import com.example.data.SmartPinchConfig
+import com.example.data.TmsoUiState
 import com.example.ui.components.StatusChip
 import com.example.ui.components.StatusTone
 import com.example.ui.components.TmsoCard
 
 @Composable
 fun GestureStudioScreen(
-    gestures: List<GestureMapping>,
+    uiState: TmsoUiState,
+    onToggleTestBench: () -> Unit,
+    onTestFrameProcessed: (HandTrackingFrame) -> Unit,
+    onUpdatePinchConfig: ((SmartPinchConfig) -> SmartPinchConfig) -> Unit,
+    onUpdateScrollConfig: ((AirScrollConfig) -> AirScrollConfig) -> Unit,
+    onUpdateLikeConfig: ((SmartLikeConfig) -> SmartLikeConfig) -> Unit,
+    onUpdateOtherAppAction: (GestureAction) -> Unit,
+    onUpdateAppRule: (String, (AppGestureRule) -> AppGestureRule) -> Unit,
+    onAddCustomAppRule: (String, String, GestureAction) -> Unit,
+    onSaveChanges: () -> Unit,
+    onRevertChanges: () -> Unit,
+    onResetDefaults: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val activeGestures = gestures.filter {
+    val activeGestures = uiState.plannedGestures.filter {
         it.availability == GestureAvailability.SYSTEM_WIDE_V03 ||
             it.availability == GestureAvailability.IN_APP_PREVIEW
     }
-    val plannedGestures = gestures.filter { it.availability == GestureAvailability.PLANNED }
+    val plannedGestures = uiState.plannedGestures.filter {
+        it.availability == GestureAvailability.PLANNED
+    }
 
     LazyColumn(
         modifier = modifier
@@ -79,6 +108,55 @@ fun GestureStudioScreen(
             }
         }
 
+        // Save / Revert bar when user edits staged Gesture Studio config
+        item {
+            AnimatedVisibility(visible = uiState.hasUnsavedGestureChanges) {
+                TmsoCard(
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .testTag("studio_unsaved_banner"),
+                    highlighted = true
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        StatusChip(
+                            label = stringResource(R.string.studio_unsaved_changes),
+                            tone = StatusTone.WARNING
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                onClick = onRevertChanges,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("studio_revert_button")
+                            ) {
+                                Text(stringResource(R.string.studio_revert_changes))
+                            }
+                            Button(
+                                onClick = onSaveChanges,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .height(44.dp)
+                                    .testTag("studio_save_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.size(4.dp))
+                                Text(stringResource(R.string.studio_save_changes))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Overview Banner
         item {
             TmsoCard(
                 modifier = Modifier.widthIn(max = 600.dp),
@@ -95,6 +173,77 @@ fun GestureStudioScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+
+        // Live Gesture Test Bench (test before saving)
+        item {
+            GestureTestBenchCard(
+                isTestActive = uiState.isGestureTestBenchActive,
+                cameraPermissionStatus = uiState.cameraPermissionStatus,
+                telemetry = uiState.gestureTestTelemetry,
+                onToggleTestClick = onToggleTestBench,
+                onTestFrameProcessed = onTestFrameProcessed,
+                modifier = Modifier.widthIn(max = 600.dp)
+            )
+        }
+
+        // Air Scroll Pro Config
+        item {
+            AirScrollProSettingsCard(
+                config = uiState.draftGestureConfig.scrollConfig,
+                onUpdate = onUpdateScrollConfig,
+                modifier = Modifier.widthIn(max = 600.dp)
+            )
+        }
+
+        // Smart Like Config
+        item {
+            SmartLikeSettingsCard(
+                config = uiState.draftGestureConfig.likeConfig,
+                onUpdate = onUpdateLikeConfig,
+                modifier = Modifier.widthIn(max = 600.dp)
+            )
+        }
+
+        // Smart Pinch Config
+        item {
+            SmartPinchSettingsCard(
+                config = uiState.draftGestureConfig.pinchConfig,
+                onUpdate = onUpdatePinchConfig,
+                modifier = Modifier.widthIn(max = 600.dp)
+            )
+        }
+
+        // Context-Aware App Rules
+        item {
+            ContextAwareAppRulesCard(
+                config = uiState.draftGestureConfig,
+                onUpdateRule = onUpdateAppRule,
+                onUpdateOtherAction = onUpdateOtherAppAction,
+                onAddCustomRule = onAddCustomAppRule,
+                modifier = Modifier.widthIn(max = 600.dp)
+            )
+        }
+
+        // Reset Defaults
+        item {
+            OutlinedButton(
+                onClick = onResetDefaults,
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("studio_reset_defaults_button"),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.RestartAlt,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.size(6.dp))
+                Text(stringResource(R.string.studio_reset_defaults))
             }
         }
 
@@ -158,6 +307,7 @@ private fun GestureMappingCard(
         "gesture_index_move" -> Icons.Filled.TouchApp
         "gesture_pinch_click" -> Icons.Filled.Pinch
         "gesture_pinch_drag", "gesture_scroll" -> Icons.Filled.Swipe
+        "gesture_smart_like" -> Icons.Filled.Favorite
         "gesture_flick_back" -> Icons.Filled.Gesture
         "gesture_palm_pause" -> Icons.Filled.PanTool
         else -> Icons.Filled.HourglassTop

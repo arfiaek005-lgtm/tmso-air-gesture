@@ -1,8 +1,8 @@
 # TMSO Air Gesture
 
-**Touchless Motion System Operations** — a lightweight, privacy-first Android application for on-device camera-based hand tracking and system-wide touchless pointer control.
+**Touchless Motion System Operations** — a lightweight, privacy-first Android application for on-device camera-based hand tracking and system-wide touchless pointer, scroll, and smart gesture control.
 
-**Current Release:** `V0.3 — System-Wide Air Mouse`
+**Current Release:** `V0.4 — Smart Gesture & Air Scroll Pro`
 
 ---
 
@@ -27,19 +27,35 @@ TMSO uses a calm, disciplined minimalist design:
 
 ## Honest Feature Status
 
-### Implemented in V0.3 System-Wide Air Mouse
-- **Headless Camera Foreground Service (`AirMouseTrackingService`):** Runs CameraX `ImageAnalysis` + on-device MediaPipe `HandLandmarkerProcessor` inside a `foregroundServiceType="camera"` foreground service while you use other Android apps, displaying a persistent notification with an immediate **Stop Tracking** action.
-- **Opt-In Accessibility Overlay & System Tap Dispatch (`TmsoAccessibilityService`):** Uses `TYPE_ACCESSIBILITY_OVERLAY` (no `SYSTEM_ALERT_WINDOW`) to render a small, non-focusable, non-touchable Samurai Red floating cursor across apps and dispatches single system taps via `dispatchGesture()` on thumb-index pinch transitions.
-- **Edge-Triggered Pinch Tap State Machine (`PinchTapStateMachine`):** Fires a single tap on the pinch rising edge and suppresses repeated taps while fingers remain pinched or during cooldown.
-- **Diagnostic In-App Camera View:** Available behind an explicit toggle on the Air Mouse screen to inspect front-camera framing and the 21-point hand landmark skeleton (hidden during normal system-wide operation).
-- **Live Calibration & Preferences:** Sensitivity (`0.5x`–`2.5x`), cursor diameter (`18–52 dp`), EMA jitter smoothing (`0%`–`90%`), theme, and language persist locally via DataStore.
+### Implemented in V0.4 Smart Gesture & Air Scroll Pro
+- **Air Scroll Pro — Hybrid Mode (`AirScrollStateMachine`):**
+  - Dedicated stateful vertical scrolling entered via a deliberate configurable hold posture (**Two-Finger Hold** default or **Three-Finger Hold**) and exited via a separate hold posture (**Open Palm Hold** default or **Closed Fist Hold**).
+  - Applies EMA vertical smoothing, configurable dead zone (stops reliably when the hand becomes still), and non-linear adaptive sensitivity + acceleration (gentle precision scrolling for reading comments vs. faster sweeps for feed browsing).
+  - Automatically suppresses cursor pointing and pinch clicks while active so scrolling and clicking never interfere, and displays a distinct directional **Air Scroll** cursor badge in `SamuraiFloatingCursorView`.
+- **Smart Like Gesture (`SmartLikeStateMachine` & `AccessibilityLikeNodeMatcher`):**
+  - Configurable trigger (**Thumb-to-Middle Snap** default with index finger separated, or **Thumb Up**) kept distinct from ordinary thumb-index pinch.
+  - Enforces stability hold, single trigger per gesture, mandatory clear release before re-arming, and cooldown suppression.
+  - Queries the active window hierarchy strictly on-demand to locate Like controls in **Instagram Reels**, **TikTok**, and **YouTube Shorts** (`AccessibilityNodeInfo.ACTION_CLICK`) and checks `isSelected` / `isChecked` / `"Unlike"` states to avoid accidental double-likes.
+  - Falls back to a controlled interior double-tap **only** on short-video apps when no clickable Like node is exposed, and surfaces honest confirmation feedback (**"Like confirmed via UI node"** vs. **"Double-tap dispatched (unconfirmed by app UI)"**).
+  - In other apps, executes the user's configured action from Gesture Studio (`Tap at Cursor`, `Double-Tap at Cursor`, `Navigate Back`, or custom package rule).
+- **Smart Pinch Pro (`SmartPinchStateMachine`):**
+  - Adaptive hand-scale distance ratio with hysteresis (separate enter and release thresholds), short stability validation against jitter, debounce cooldown, and continuous Accessibility continued-stroke drag + long-press support.
+- **Context-Aware Gesture Engine (`ContextAwareGestureEngine`):**
+  - Coordinates Air Scroll Pro, Smart Like, Smart Pinch Pro, and pointer movement with strict priority rules plus per-app and custom package rules persisted in DataStore Preferences.
+- **Extended Gesture Studio (`GestureStudioScreen` & `GestureStudioComponents`):**
+  - Enable/disable individual gestures, tune thresholds/sensitivities/holds, configure per-app actions (including custom package names), test gestures live with the **Gesture Test Bench** before committing, and **Save**, **Revert**, or **Reset Defaults**.
 
-### Planned (Future Milestones)
-- **Pinch and Hold to Drag**
-- **Vertical & Horizontal Scroll**
-- **Two-Finger Flick Back**
-- **Open Palm Pause**
-- **Dwell Auto-Click**
+### Remaining Placeholders (Planned for Future Versions)
+- **Two-Finger Flick Back (`gesture_flick_back`)** — marked as *Planned* in Gesture Catalog (swipe-back can still be triggered via Smart Like's `Navigate Back` action mapping in other apps).
+- **Dwell Auto-Click (`gesture_dwell_click`)** — marked as *Planned* in Gesture Catalog.
+
+---
+
+## Known Android & Accessibility Limitations
+
+- **Accessibility UI Node Visibility:** Some apps obfuscate view IDs, render Likes inside custom OpenGL/SurfaceView canvases without accessibility nodes, or mark windows as `FLAG_SECURE` / DRM-protected. When an app does not expose a clickable Like node, TMSO clearly reports when a short-video double-tap fallback was dispatched unconfirmed rather than claiming a confirmed Like.
+- **System Gestures & Edge Areas:** `TmsoAccessibilityService` constrains dispatched scroll swipes and video double-taps inside a safe central screen band so strokes do not accidentally pull down the notification shade or trigger edge Back navigation.
+- **On-Device Execution Environment:** CameraX + MediaPipe tracking and `AccessibilityService` dispatch require a physical Android device (API 26+) with a front camera and cannot be verified in headless JVM builds.
 
 ---
 
@@ -47,14 +63,14 @@ TMSO uses a calm, disciplined minimalist design:
 
 Source code under `app/src/main/java/com/example/`:
 
-- `camera/` — `CameraPermissionHelper`, `CameraHandTracker` (headless and diagnostic CameraX management), `AirMouseTrackingService` (camera foreground service + persistent notification).
+- `camera/` — `CameraPermissionHelper`, `CameraHandTracker`, `AirMouseTrackingService` (headless camera foreground service driving `ContextAwareGestureEngine`).
 - `tracking/` — `HandLandmarkerProcessor`, `HandSkeleton` (on-device MediaPipe 21-landmark detection).
-- `cursor/` — `CursorConfigController`, `CursorCoordinateMapper` (front-camera X mirroring, normalization, sensitivity scaling, EMA jitter smoothing, inset-aware screen pixel mapping).
-- `gestures/` — `GestureRecognizer`, `PinchGestureRecognizer`, `PinchTapStateMachine`, `GesturePipeline`, `GestureCatalog`.
-- `accessibility/` — `AccessibilityStatusHelper`, `TmsoAccessibilityService` (`TYPE_ACCESSIBILITY_OVERLAY` floating cursor + `dispatchGesture()` single-tap executor), `SamuraiFloatingCursorView`.
-- `data/` — `TmsoModels`, `AirMouseRuntimeBridge`, `TmsoSettingsRepository` (DataStore Preferences + in-memory test implementation), `LocaleHelper`.
-- `navigation/` — `TmsoDestination`, `TmsoNavHost` (`TmsoAppScaffold` with adaptive `NavigationBar` / `NavigationRail`).
-- `ui/` — `TmsoViewModel`, Samurai Elegance `theme/`, reusable `components/`, and `screens/` (`HomeDashboardScreen`, `AirMouseScreen`, `GestureStudioScreen`, `SettingsScreen`).
+- `cursor/` — `CursorConfigController`, `CursorCoordinateMapper`.
+- `gestures/` — `HandPostureMetrics`, `SmartPinchStateMachine`, `AirScrollStateMachine`, `SmartLikeStateMachine`, `ContextAwareGestureEngine`, `PinchTapStateMachine`, `GestureRecognizer`, `GestureCatalog`.
+- `accessibility/` — `AccessibilityStatusHelper`, `AccessibilityLikeNodeMatcher`, `TmsoAccessibilityService` (`TYPE_ACCESSIBILITY_OVERLAY` cursor + tap, continued-stroke drag, vertical scroll, Smart Like UI node lookup), `SamuraiFloatingCursorView`.
+- `data/` — `TmsoModels`, `AirMouseRuntimeBridge`, `TmsoSettingsRepository` (DataStore Preferences + JSON config serializer), `LocaleHelper`.
+- `navigation/` — `TmsoDestination`, `TmsoNavHost`.
+- `ui/` — `TmsoViewModel`, Samurai Elegance `theme/`, reusable `components/`, and `screens/`.
 
 ---
 
@@ -63,7 +79,7 @@ Source code under `app/src/main/java/com/example/`:
 - **100% On-Device Processing:** All MediaPipe hand landmark inference runs locally on the device.
 - **Zero Network Access:** `AndroidManifest.xml` explicitly removes `INTERNET` and `ACCESS_NETWORK_STATE`; camera frames never leave the device.
 - **Explicit Consent Only:** Camera permission and Accessibility Service opt-in are never enabled automatically.
-- **No Screen Content Reading:** `tmso_accessibility_service_config.xml` sets `canRetrieveWindowContent="false"`.
+- **On-Demand Accessibility Lookup Only:** `tmso_accessibility_service_config.xml` enables window content retrieval strictly for on-demand Smart Like node lookup (`typeWindowStateChanged` only — no passive keystroke, text-input, or background content logging).
 - **Transparent System Indicators:** Active foreground tracking always shows Android's camera privacy indicator and a persistent Stop notification.
 
 ---
@@ -85,3 +101,15 @@ Source code under `app/src/main/java/com/example/`:
 
 Debug APK output location:
 `app/build/outputs/apk/debug/app-debug.apk`
+
+---
+
+## Manual Physical Device Testing Guide
+
+1. Install `app-debug.apk` on a physical Android 8.0+ device with a front-facing camera.
+2. Open **Gesture Studio**, tap **Start Live Test Bench**, grant Camera permission, and verify:
+   - **Thumb + Index pinch** registers `Smart Pinch Tap` (brief jitter ignored; dragging moves cursor cleanly).
+   - **Two-Finger Hold** switches telemetry mode badge to **Air Scroll Pro**, moving the hand up/down scrolls smoothly with velocity acceleration, holding the hand still stops motion inside the dead zone, and **Open Palm Hold** returns to **Pointer Mode**.
+   - **Thumb-to-Middle Snap** (keeping index finger separated) triggers **Smart Like** once per snap without firing a pinch tap until cleanly released.
+3. On **Home**, tap **Start System Control**, enable **TMSO Air Gesture** in Android Accessibility Settings when prompted, and start tracking.
+4. Test across **Instagram Reels**, **TikTok**, **YouTube Shorts**, and a feed/browser app (such as Chrome or Settings) to verify floating cursor control, Air Scroll Pro vertical reading/feed speed, and Smart Like confirmation feedback.
