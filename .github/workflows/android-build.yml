@@ -49,6 +49,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TMSO-V0.1-debug
+          name: TMSO-V0.2.0-preview
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
