@@ -2,7 +2,18 @@
 <resources>
     <string name="app_name">TMSO</string>
     <string name="app_subtitle">التحكّم الهوائي بالإيماءات</string>
-    <string name="version_badge">الإصدار التجريبي 0.2</string>
+    <string name="version_badge">الإصدار 0.3</string>
+
+    <!-- Accessibility Service Metadata -->
+    <string name="accessibility_service_label">مؤشّر TMSO الهوائي</string>
+    <string name="accessibility_service_description">يعرض مؤشّراً عائماً لا يعيق اللمس وينفّذ نقرة واحدة عند جمع الإبهام والسبابة. لا يقرأ التطبيق محتوى الشاشة أو كلمات المرور أبداً.</string>
+
+    <!-- Foreground Service Notification -->
+    <string name="notification_channel_name">تتبّع مؤشّر TMSO الهوائي</string>
+    <string name="notification_channel_desc">إشعار مستمر يظهر أثناء تشغيل تتبّع اليد عبر الكاميرا الأمامية</string>
+    <string name="notification_tracking_title">مؤشّر TMSO الهوائي نشط</string>
+    <string name="notification_tracking_body">تتتبّع الكاميرا الأمامية حركة إصبعك محلياً على الجهاز. اضغط إيقاف في أي وقت.</string>
+    <string name="notification_action_stop">إيقاف التتبّع</string>
 
     <!-- Navigation -->
     <string name="nav_home">الرئيسية</string>
@@ -10,18 +21,32 @@
     <string name="nav_gestures">الإيماءات</string>
     <string name="nav_settings">الإعدادات</string>
 
-    <!-- Home Dashboard -->
-    <string name="home_hero_eyebrow">تحكّم دقيق دون لمس</string>
+    <!-- Home Dashboard & Tracking States -->
+    <string name="home_hero_eyebrow">تحكّم هوائي على مستوى النظام</string>
     <string name="home_air_mouse_title">المؤشّر الهوائي</string>
-    <string name="home_status_ready">في وضع الاستعداد</string>
-    <string name="home_status_active">المعاينة نشطة</string>
-    <string name="home_status_standby_desc">الكاميرا وتتبع اليد متوقفان حالياً. اضغط على البدء عندما تكون مستعداً لتجربة تتبع حركة الإصبع.</string>
-    <string name="home_status_active_desc">يعمل التتبع الفوري لليد على جهازك داخل شاشة المؤشّر الهوائي. التحكّم الكامل بالنظام سيتوفر في إصدار قادم.</string>
+
+    <string name="state_accessibility_required">مطلوب إذن إمكانية الوصول</string>
+    <string name="state_camera_required">مطلوب إذن الكاميرا</string>
+    <string name="state_ready">جاهز</string>
+    <string name="state_starting">جارٍ التشغيل…</string>
+    <string name="state_tracking_active">التتبّع نشط</string>
+    <string name="state_tracking_stopped">التتبّع متوقف</string>
+    <string name="state_error">خطأ</string>
+
+    <string name="home_desc_accessibility_required">فعّل خدمة «مؤشّر TMSO الهوائي» من إعدادات إمكانية الوصول ليتمكّن المؤشّر من التحرك والنقر داخل التطبيقات.</string>
+    <string name="home_desc_camera_required">يُطلب إذن الكاميرا فقط عند بدء التتبّع، وتبقى جميع الصور داخل جهازك.</string>
+    <string name="home_desc_ready">الأذونات مكتملة. اضغط على البدء لتشغيل المؤشّر الهوائي عبر جميع التطبيقات.</string>
+    <string name="home_desc_starting">جارٍ تشغيل خدمة الكاميرا والمؤشّر العائم…</string>
+    <string name="home_desc_active">المؤشّر الهوائي نشط على مستوى النظام. حرّك السبابة لتوجيه المؤشّر واقرص بإصبعيك للنقر في أي تطبيق.</string>
+    <string name="home_desc_error">تعذّر بدء التتبّع: %1$s</string>
+
+    <string name="tracking_privacy_indicator_note">أثناء التشغيل، يعرض أندرويد مؤشّر خصوصية الكاميرا وإشعاراً دائماً لإيقاف التتبّع فوراً.</string>
+
     <string name="home_action_start">بدء المؤشّر الهوائي</string>
-    <string name="home_action_stop">إيقاف المؤشّر الهوائي</string>
-    <string name="home_action_open_air_mouse">فتح شاشة المؤشّر الهوائي</string>
+    <string name="home_action_stop">إيقاف التتبّع</string>
+    <string name="home_action_open_air_mouse">فتح حالة المؤشّر الهوائي</string>
     <string name="home_action_quick_settings">المظهر واللغة ومعايرة المؤشّر</string>
-    <string name="home_action_quick_settings_sub">تبديل اللغة بين العربية والإنجليزية، المظهر، الحساسية والتنعيم</string>
+    <string name="home_action_quick_settings_sub">تبديل اللغة بين العربية والإنجليزية، المظهر، الحجم، الحساسية والتنعيم</string>
 
     <!-- Permissions -->
     <string name="perm_section_title">الأذونات والجاهزية</string>
@@ -31,55 +56,65 @@
     <string name="perm_camera_declined">مرفوض</string>
     <string name="perm_camera_desc_granted">الكاميرا الأمامية مصرّح لها برصد نقاط اليد محلياً على جهازك. لا يتم حفظ أو إرسال أي صور.</string>
     <string name="perm_camera_desc_denied">يُطلب الإذن فقط عندما تبدأ المؤشّر الهوائي بنفسك، وتبقى المعالجة بالكامل داخل الهاتف.</string>
-    <string name="perm_camera_denied_banner">نحتاج إلى إذن الكاميرا لتشغيل التتبع المباشر لليد. يمكنك منحه عند المحاولة مجدداً أو من إعدادات التطبيق.</string>
+    <string name="perm_camera_denied_banner">نحتاج إلى إذن الكاميرا لتشغيل تتبّع اليد. يمكنك منحه لبدء المؤشّر الهوائي عبر النظام.</string>
     <string name="perm_open_app_settings">إعدادات التطبيق</string>
     <string name="perm_dismiss">إغلاق</string>
 
-    <string name="perm_accessibility_title">التحكّم على مستوى النظام</string>
-    <string name="perm_accessibility_status">مخطط لإصدار قادم</string>
-    <string name="perm_accessibility_desc">لا يُفعّل تلقائياً. في إصدار قادم، سيتيح إذن إمكانية الوصول لمؤشّرك تنفيذ النقر والتمرير داخل التطبيقات الأخرى.</string>
-    <string name="perm_accessibility_why_title">لماذا سنحتاج هذا الإذن لاحقاً؟</string>
-    <string name="perm_accessibility_why_body">يحمي نظام أندرويد التطبيقات الأخرى من اللمسات التلقائية إلا بموافقتك الصريحة على خدمة إمكانية الوصول. في الإصدار 0.2 يقتصر المؤشّر على المعاينة داخل التطبيق فقط.</string>
+    <string name="perm_accessibility_title">خدمة إمكانية الوصول</string>
+    <string name="perm_accessibility_enabled">مُفعّلة</string>
+    <string name="perm_accessibility_disabled">غير مُفعّلة</string>
+    <string name="perm_accessibility_desc">خدمة اختيارية تتيح عرض المؤشّر العائم وتنفيذ النقر بالنيابة عنك داخل التطبيقات. لا تُفعّل تلقائياً أبداً.</string>
+    <string name="perm_accessibility_enable_action">فتح إعدادات إمكانية الوصول</string>
+    <string name="perm_accessibility_prompt_banner">لاستخدام المؤشّر الهوائي داخل التطبيقات الأخرى، فعّل «مؤشّر TMSO الهوائي» في إعدادات إمكانية الوصول ثم عد واضغط بدء.</string>
+    <string name="perm_accessibility_why_title">لماذا نحتاج إذن إمكانية الوصول؟</string>
+    <string name="perm_accessibility_why_body">لا يسمح نظام أندرويد برسم مؤشّر نظامي وتنفيذ النقرات داخل التطبيقات الأخرى إلا عبر موافقتك الصريحة على خدمة إمكانية الوصول. يعطّل TMSO قراءة محتوى النوافذ حفاظاً على خصوصيتك.</string>
 
     <!-- Air Mouse Screen -->
-    <string name="air_mouse_title">معاينة المؤشّر الهوائي</string>
-    <string name="air_mouse_subtitle">تتبّع رأس السبابة ومعايرة الحركة على الجهاز</string>
-    <string name="air_mouse_camera_paused_title">معاينة الكاميرا متوقفة</string>
-    <string name="air_mouse_camera_paused_desc">ابدأ المؤشّر الهوائي لتشغيل الكاميرا الأمامية ورصد حركة يدك محلياً على جهازك.</string>
+    <string name="air_mouse_title">المؤشّر الهوائي</string>
+    <string name="air_mouse_subtitle">حالة المؤشّر على مستوى النظام ومعايرة التتبّع</string>
+    <string name="air_mouse_system_active_title">التتبّع على مستوى النظام نشط</string>
+    <string name="air_mouse_system_active_desc">تُخفى معاينة الكاميرا ونقاط اليد أثناء التشغيل الطبيعي لتمنحك تحكماً هادئاً دون تشتيت عبر التطبيقات.</string>
+    <string name="air_mouse_system_standby_title">المؤشّر الهوائي جاهز</string>
+    <string name="air_mouse_system_standby_desc">ابدأ التتبّع النظامي من الرئيسية أو من هنا، أو افتح معاينة التشخيص لضبط زاوية اليد.</string>
+    <string name="air_mouse_open_diagnostic">معاينة الكاميرا التشخيصية (داخل التطبيق)</string>
+    <string name="air_mouse_close_diagnostic">إخفاء المعاينة التشخيصية</string>
+    <string name="air_mouse_camera_paused_title">المعاينة التشخيصية متوقفة</string>
+    <string name="air_mouse_camera_paused_desc">شغّل المعاينة التشخيصية لفحص إطار الكاميرا الأمامية ورؤية نقاط اليد الإحدى والعشرين.</string>
     <string name="air_mouse_camera_permission_needed_title">إذن الكاميرا مطلوب</string>
-    <string name="air_mouse_camera_permission_needed_desc">امنح التطبيق إذن الكاميرا لعرض البث المباشر ورسم نقاط اليد الإحدى والعشرين.</string>
+    <string name="air_mouse_camera_permission_needed_desc">امنح التطبيق إذن الكاميرا لتشغيل تتبّع اليد المحلي.</string>
     <string name="air_mouse_camera_error_title">تعذّر تشغيل الكاميرا</string>
     <string name="air_mouse_camera_error_desc">تعذّر تهيئة الكاميرا الأمامية على هذا الجهاز (%1$s).</string>
     <string name="air_mouse_initializing">جارٍ تشغيل الكاميرا وكاشف اليد…</string>
     <string name="air_mouse_hand_detected">تم رصد اليد</string>
     <string name="air_mouse_no_hand">لم يتم رصد اليد</string>
     <string name="air_mouse_no_hand_hint">ضع يدك بوضوح أمام الكاميرا الأمامية في إضاءة مناسبة.</string>
-    <string name="air_mouse_pinch_detected">تم رصد القَرص (النقر)</string>
+    <string name="air_mouse_pinch_detected">نقرة قَرص</string>
     <string name="air_mouse_landmarks_label">21 نقطة مفصلية لليد</string>
-    <string name="air_mouse_cursor_arena_title">مساحة معاينة المؤشّر</string>
-    <string name="air_mouse_cursor_arena_sub">يتحرّك المؤشّر لحظياً مع رأس السبابة داخل التطبيق فقط</string>
-    <string name="air_mouse_scope_notice">معاينة الإصدار 0.2: يتحكم إصبعك بهذا المؤشّر محلياً داخل تطبيق TMSO فقط. التحكّم الكامل بالنظام قادم في تحديث مستقبلي.</string>
+    <string name="air_mouse_cursor_arena_title">موضع المؤشّر والمعايرة</string>
+    <string name="air_mouse_cursor_arena_sub">يعرض موضع الإصبع وضبط الحساسية والتنعيم</string>
+    <string name="air_mouse_scope_notice">في الإصدار 0.3 يعمل المؤشّر على مستوى النظام عبر خدمة أمامية وينفّذ النقر بالقرص عند تفعيل خدمة إمكانية الوصول.</string>
     <string name="air_mouse_toggle_overlay">إظهار نقاط اليد</string>
     <string name="air_mouse_quick_calibration">معايرة سريعة</string>
     <string name="air_mouse_recenter_cursor">إعادة توسيط المؤشّر</string>
 
     <!-- Gesture Studio -->
     <string name="gestures_title">الإيماءات</string>
-    <string name="gestures_subtitle">خريطة الإيماءات المخطط لها وما يعمل في المعاينة الحالية</string>
+    <string name="gestures_subtitle">الإيماءات العاملة على مستوى النظام والمزايا القادمة</string>
     <string name="gestures_banner_title">الحالة الفعلية للإيماءات</string>
-    <string name="gestures_banner_body">الإيماءات المعلّمة للمعاينة الداخلية تعتمد على رصد حقيقي لنقاط اليد. أما تنفيذ الأوامر على مستوى النظام فما زال قيد التطوير.</string>
-    <string name="gestures_section_in_app">متاح في المعاينة الداخلية</string>
+    <string name="gestures_banner_body">يعمل توجيه المؤشّر بالسبابة والنقر بقرص الإبهام والسبابة على مستوى النظام في الإصدار 0.3 عند تفعيل خدمة إمكانية الوصول. السحب والتمرير وإيماءات الأصابع المتعددة مخططة لاحقاً.</string>
+    <string name="gestures_section_active">نشط في الإصدار 0.3</string>
     <string name="gestures_section_planned">إيماءات قيد التطوير</string>
+    <string name="gesture_badge_system_wide">على مستوى النظام (0.3)</string>
     <string name="gesture_badge_in_app">معاينة داخل التطبيق</string>
     <string name="gesture_badge_planned">مخطط له</string>
 
     <string name="gesture_index_move_name">توجيه برأس السبابة</string>
     <string name="gesture_index_move_trigger">وجّه إصبع السبابة نحو الكاميرا الأمامية</string>
-    <string name="gesture_index_move_action">يحرّك المؤشّر الهوائي بسلاسة داخل مساحة المعاينة</string>
+    <string name="gesture_index_move_action">يحرّك المؤشّر القرمزي العائم بسلاسة عبر شاشة الجهاز</string>
 
     <string name="gesture_pinch_click_name">القَرص للنقر</string>
-    <string name="gesture_pinch_click_trigger">قرّب طرف الإبهام من طرف السبابة</string>
-    <string name="gesture_pinch_click_action">يُكتشف لحظياً في شاشة المعاينة، وتنفيذ النقر على النظام قادم لاحقاً</string>
+    <string name="gesture_pinch_click_trigger">قرّب طرف الإبهام من طرف السبابة مرة واحدة</string>
+    <string name="gesture_pinch_click_action">ينفّذ نقرة نظامية واحدة عند موضع المؤشّر دون تكرار أثناء الإمساك</string>
 
     <string name="gesture_pinch_drag_name">القَرص مع السحب</string>
     <string name="gesture_pinch_drag_trigger">استمر بالقرص أثناء تحريك اليد في الهواء</string>
@@ -127,9 +162,9 @@
     <string name="settings_privacy_section">الخصوصية والمعالجة المحلية</string>
     <string name="settings_privacy_point_1">رصد محلي بالكامل — تُحلَّل نقاط اليد على جهازك مباشرة عبر MediaPipe.</string>
     <string name="settings_privacy_point_2">دون أي رفع للبيانات — إطارات الكاميرا لا تغادر هاتفك أبداً.</string>
-    <string name="settings_privacy_point_3">دون تشغيل في الخلفية — تعمل الكاميرا فقط أثناء فتح وتشغيل المعاينة.</string>
-    <string name="settings_privacy_point_4">موافقة صريحة دائماً — لا تُفعَّل الكاميرا أو أذونات النظام دون طلبك المباشر.</string>
+    <string name="settings_privacy_point_3">تتبّع مرئي واضح — يعرض أندرويد مؤشّر الكاميرا وإشعاراً دائماً لإيقاف التتبّع.</string>
+    <string name="settings_privacy_point_4">موافقة صريحة لإمكانية الوصول — لا يقرأ TMSO محتوى الشاشة وينفّذ النقر فقط بعد تفعيلك.</string>
 
     <string name="settings_about_section">حول TMSO</string>
-    <string name="settings_about_body">الإصدار التجريبي 0.2 — إصدار أناقة الساموراي. صُمّم لتجربة تحكّم هوائي هادئة، دقيقة، وتحترم خصوصيتك.</string>
+    <string name="settings_about_body">الإصدار 0.3 — المؤشّر الهوائي على مستوى النظام. صُمّم لتجربة تحكّم هوائي هادئة، دقيقة، وتحترم خصوصيتك.</string>
 </resources>

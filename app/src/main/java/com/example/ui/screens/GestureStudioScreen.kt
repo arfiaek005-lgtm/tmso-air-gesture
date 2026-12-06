@@ -45,7 +45,10 @@ fun GestureStudioScreen(
     gestures: List<GestureMapping>,
     modifier: Modifier = Modifier
 ) {
-    val inAppGestures = gestures.filter { it.availability == GestureAvailability.IN_APP_PREVIEW }
+    val activeGestures = gestures.filter {
+        it.availability == GestureAvailability.SYSTEM_WIDE_V03 ||
+            it.availability == GestureAvailability.IN_APP_PREVIEW
+    }
     val plannedGestures = gestures.filter { it.availability == GestureAvailability.PLANNED }
 
     LazyColumn(
@@ -95,10 +98,10 @@ fun GestureStudioScreen(
             }
         }
 
-        if (inAppGestures.isNotEmpty()) {
+        if (activeGestures.isNotEmpty()) {
             item {
                 Text(
-                    text = stringResource(R.string.gestures_section_in_app),
+                    text = stringResource(R.string.gestures_section_active),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
@@ -108,7 +111,7 @@ fun GestureStudioScreen(
                 )
             }
 
-            items(items = inAppGestures, key = { it.id }) { gesture ->
+            items(items = activeGestures, key = { it.id }) { gesture ->
                 GestureMappingCard(
                     gesture = gesture,
                     modifier = Modifier.widthIn(max = 600.dp)
@@ -144,7 +147,13 @@ private fun GestureMappingCard(
     gesture: GestureMapping,
     modifier: Modifier = Modifier
 ) {
-    val isInApp = gesture.availability == GestureAvailability.IN_APP_PREVIEW
+    val isActive = gesture.availability != GestureAvailability.PLANNED
+    val badgeResId = when (gesture.availability) {
+        GestureAvailability.SYSTEM_WIDE_V03 -> R.string.gesture_badge_system_wide
+        GestureAvailability.IN_APP_PREVIEW -> R.string.gesture_badge_in_app
+        GestureAvailability.PLANNED -> R.string.gesture_badge_planned
+    }
+
     val icon = when (gesture.id) {
         "gesture_index_move" -> Icons.Filled.TouchApp
         "gesture_pinch_click" -> Icons.Filled.Pinch
@@ -156,7 +165,7 @@ private fun GestureMappingCard(
 
     TmsoCard(
         modifier = modifier.testTag("gesture_card_${gesture.id}"),
-        highlighted = isInApp
+        highlighted = isActive
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -168,7 +177,7 @@ private fun GestureMappingCard(
                     .size(44.dp)
                     .clip(CircleShape)
                     .background(
-                        if (isInApp) {
+                        if (isActive) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
                             MaterialTheme.colorScheme.surfaceContainer
@@ -179,7 +188,7 @@ private fun GestureMappingCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = stringResource(gesture.nameResId),
-                    tint = if (isInApp) {
+                    tint = if (isActive) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -224,10 +233,8 @@ private fun GestureMappingCard(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 StatusChip(
-                    label = stringResource(
-                        if (isInApp) R.string.gesture_badge_in_app else R.string.gesture_badge_planned
-                    ),
-                    tone = if (isInApp) StatusTone.SUCCESS else StatusTone.NEUTRAL
+                    label = stringResource(badgeResId),
+                    tone = if (isActive) StatusTone.SUCCESS else StatusTone.NEUTRAL
                 )
             }
         }

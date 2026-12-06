@@ -7,19 +7,26 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.AccessibilityStatus
 import com.example.data.AppLanguage
 import com.example.data.AppThemeMode
+import com.example.data.CameraPermissionStatus
 import com.example.data.LocaleHelper
+import com.example.data.SystemTrackingState
 import com.example.data.TmsoUiState
+import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.TMSOTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,5 +91,83 @@ class ExampleRobolectricTest {
 
         assertEquals(AppLanguage.ENGLISH, selectedLang)
         assertEquals(AppThemeMode.DARK, selectedTheme)
+    }
+
+    @Test
+    fun `home dashboard shows accessibility required state and opens settings action`() {
+        val baseContext = ApplicationProvider.getApplicationContext<Context>()
+        val englishContext = LocaleHelper.applyLanguageContext(baseContext, AppLanguage.ENGLISH)
+        var startClicked = false
+        var accessibilitySettingsClicked = false
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalContext provides englishContext,
+                LocalConfiguration provides englishContext.resources.configuration,
+                LocalLayoutDirection provides LayoutDirection.Ltr
+            ) {
+                TMSOTheme(darkTheme = false, isArabic = false) {
+                    HomeDashboardScreen(
+                        uiState = TmsoUiState(
+                            cameraPermissionStatus = CameraPermissionStatus.GRANTED,
+                            accessibilityStatus = AccessibilityStatus.DISABLED,
+                            systemTrackingState = SystemTrackingState.Stopped
+                        ),
+                        onSystemStartStopClick = { startClicked = true },
+                        onOpenAirMouseClick = {},
+                        onOpenSettingsClick = {},
+                        onOpenAppSettingsClick = {},
+                        onOpenAccessibilitySettingsClick = { accessibilitySettingsClicked = true },
+                        onDismissCameraRationale = {},
+                        onDismissAccessibilityPrompt = {}
+                    )
+                }
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Accessibility Required").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("start_stop_button").performClick()
+        assertTrue(startClicked)
+
+        composeTestRule.onNodeWithTag("home_dashboard_screen")
+            .performScrollToNode(hasTestTag("open_accessibility_settings_button"))
+        composeTestRule.onNodeWithTag("open_accessibility_settings_button").performClick()
+        assertTrue(accessibilitySettingsClicked)
+    }
+
+    @Test
+    fun `home dashboard shows tracking active state and privacy indicator note`() {
+        val baseContext = ApplicationProvider.getApplicationContext<Context>()
+        val englishContext = LocaleHelper.applyLanguageContext(baseContext, AppLanguage.ENGLISH)
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalContext provides englishContext,
+                LocalConfiguration provides englishContext.resources.configuration,
+                LocalLayoutDirection provides LayoutDirection.Ltr
+            ) {
+                TMSOTheme(darkTheme = false, isArabic = false) {
+                    HomeDashboardScreen(
+                        uiState = TmsoUiState(
+                            cameraPermissionStatus = CameraPermissionStatus.GRANTED,
+                            accessibilityStatus = AccessibilityStatus.ENABLED,
+                            systemTrackingState = SystemTrackingState.Active
+                        ),
+                        onSystemStartStopClick = {},
+                        onOpenAirMouseClick = {},
+                        onOpenSettingsClick = {},
+                        onOpenAppSettingsClick = {},
+                        onOpenAccessibilitySettingsClick = {},
+                        onDismissCameraRationale = {},
+                        onDismissAccessibilityPrompt = {}
+                    )
+                }
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Tracking Active").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Stop Tracking").assertIsDisplayed()
     }
 }

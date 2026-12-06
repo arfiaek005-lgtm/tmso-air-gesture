@@ -1,7 +1,7 @@
 package com.example.ui.screens
 
 import androidx.camera.view.PreviewView
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,14 +62,17 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.camera.CameraHandTracker
+import com.example.data.AccessibilityStatus
 import com.example.data.AirMouseStatus
 import com.example.data.CameraPermissionStatus
 import com.example.data.CameraTrackingState
 import com.example.data.CursorConfig
 import com.example.data.HandTrackingFrame
+import com.example.data.SystemTrackingState
 import com.example.data.TmsoUiState
 import com.example.ui.components.CursorPreviewCanvas
 import com.example.ui.components.HandLandmarkOverlay
+import com.example.ui.components.HankoReticleEmblem
 import com.example.ui.components.StatusChip
 import com.example.ui.components.StatusTone
 import com.example.ui.components.TmsoCard
@@ -76,8 +81,10 @@ import kotlin.math.roundToInt
 @Composable
 fun AirMouseScreen(
     uiState: TmsoUiState,
-    onStartStopClick: () -> Unit,
+    onSystemStartStopClick: () -> Unit,
+    onDiagnosticPreviewToggle: () -> Unit,
     onOpenAppSettingsClick: () -> Unit,
+    onOpenAccessibilitySettingsClick: () -> Unit,
     onCameraTrackingStateChanged: (CameraTrackingState) -> Unit,
     onHandFrameProcessed: (HandTrackingFrame) -> Unit,
     onToggleLandmarkOverlay: (Boolean) -> Unit,
@@ -86,9 +93,26 @@ fun AirMouseScreen(
     onResetCursorClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isActive = uiState.airMouseStatus == AirMouseStatus.ACTIVE_PREVIEW
+    val systemState = uiState.systemTrackingState
+    val isSystemActiveOrStarting = systemState is SystemTrackingState.Active ||
+        systemState is SystemTrackingState.Starting
     val isPermissionGranted = uiState.cameraPermissionStatus == CameraPermissionStatus.GRANTED
-    val shouldRunCamera = isActive && isPermissionGranted
+    val isAccessibilityEnabled = uiState.accessibilityStatus == AccessibilityStatus.ENABLED
+
+    // Camera preview and 21-landmark overlay are strictly hidden during normal system-wide mode.
+    val isDiagnosticActive = !isSystemActiveOrStarting && uiState.airMouseStatus == AirMouseStatus.ACTIVE_PREVIEW
+    val shouldRunDiagnosticCamera = isDiagnosticActive && isPermissionGranted
+
+    val isHandTrackedLive = when {
+        systemState is SystemTrackingState.Active -> uiState.systemCursorState.handDetected
+        shouldRunDiagnosticCamera -> uiState.handFrame.handDetected
+        else -> false
+    }
+    val isPinchingLive = when {
+        systemState is SystemTrackingState.Active -> uiState.systemCursorState.isPinching
+        shouldRunDiagnosticCamera -> uiState.handFrame.pinchDetected
+        else -> false
+    }
 
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -127,312 +151,182 @@ fun AirMouseScreen(
                 StatusChip(
                     label = stringResource(
                         when {
-                            !shouldRunCamera -> R.string.home_status_ready
-                            uiState.handFrame.handDetected -> R.string.air_mouse_hand_detected
+                            systemState is SystemTrackingState.Starting -> R.string.state_starting
+                            systemState is SystemTrackingState.Error -> R.string.state_error
+                            !isSystemActiveOrStarting && !shouldRunDiagnosticCamera -> R.string.state_ready
+                            isHandTrackedLive -> R.string.air_mouse_hand_detected
                             else -> R.string.air_mouse_no_hand
                         }
                     ),
                     tone = when {
-                        !shouldRunCamera -> StatusTone.NEUTRAL
-                        uiState.handFrame.handDetected -> StatusTone.SUCCESS
+                        systemState is SystemTrackingState.Error -> StatusTone.WARNING
+                        systemState is SystemTrackingState.Starting -> StatusTone.ACCENT
+                        !isSystemActiveOrStarting && !shouldRunDiagnosticCamera -> StatusTone.NEUTRAL
+                        isHandTrackedLive -> StatusTone.SUCCESS
                         else -> StatusTone.WARNING
                     }
                 )
             }
         }
 
-        // CameraX Preview & 21-Point Landmark Card
+        // System-Wide Control Card (hides camera preview & landmark skeleton during normal operation)
         item {
             TmsoCard(
                 modifier = Modifier.widthIn(max = 600.dp),
-                highlighted = shouldRunCamera,
+                highlighted = isSystemActiveOrStarting,
                 elevation = 2.dp
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(260.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (shouldRunCamera) {
-                        var previewViewRef by remember { mutableStateOf<PreviewView?>(null) }
-
-                        AndroidView(
-                            factory = { ctx ->
-                                PreviewView(ctx).apply {
-                                    implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-                                    scaleType = PreviewView.ScaleType.FILL_CENTER
-                                }.also { previewViewRef = it }
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-
-                        val pv = previewViewRef
-                        if (pv != null) {
-                            DisposableEffect(lifecycleOwner, pv) {
-                                val tracker = CameraHandTracker(
-                                    context = context,
-                                    onTrackingStateChanged = { state ->
-                                        latestTrackingStateCallback(state)
-                                    },
-                                    onFrameProcessed = { frame ->
-                                        latestFrameCallback(frame)
-                                    }
-                                )
-                                tracker.start(lifecycleOwner, pv)
-                                onDispose {
-                                    tracker.stop()
-                                }
-                            }
-                        }
-
-                        if (uiState.showLandmarkOverlay) {
-                            HandLandmarkOverlay(
-                                frame = uiState.handFrame,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-
-                        // Initializing or Error overlay
-                        when (val trackingState = uiState.cameraTrackingState) {
-                            is CameraTrackingState.Initializing -> {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Color.Black.copy(alpha = 0.48f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                                        modifier = Modifier.padding(20.dp)
-                                    ) {
-                                        CircularProgressIndicator(
-                                            color = MaterialTheme.colorScheme.primary,
-                                            strokeWidth = 2.5.dp
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.air_mouse_initializing),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = Color.White,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
-                                }
-                            }
-                            is CameraTrackingState.Error -> {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.surfaceContainer),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        modifier = Modifier.padding(24.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.ErrorOutline,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(34.dp)
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.air_mouse_camera_error_title),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.air_mouse_camera_error_desc,
-                                                trackingState.reason
-                                            ),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
-                                }
-                            }
-                            is CameraTrackingState.Running -> {
-                                // Live HUD pills over camera preview
-                                Row(
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .padding(10.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = Color.Black.copy(alpha = 0.62f)
-                                    ) {
-                                        Text(
-                                            text = if (uiState.handFrame.handDetected) {
-                                                stringResource(R.string.air_mouse_landmarks_label)
-                                            } else {
-                                                stringResource(R.string.air_mouse_no_hand)
-                                            },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.White,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                        )
-                                    }
-
-                                    if (uiState.handFrame.handDetected && uiState.handFrame.pinchDetected) {
-                                        Surface(
-                                            shape = RoundedCornerShape(50),
-                                            color = MaterialTheme.colorScheme.primary
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.air_mouse_pinch_detected),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onPrimary,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                if (!uiState.handFrame.handDetected) {
-                                    Surface(
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .padding(12.dp),
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = Color.Black.copy(alpha = 0.65f)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.PanTool,
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Text(
-                                                text = stringResource(R.string.air_mouse_no_hand_hint),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = Color.White
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            CameraTrackingState.Paused -> Unit
-                        }
-                    } else if (!isPermissionGranted && isActive) {
-                        Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.VideocamOff,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(34.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.air_mouse_camera_permission_needed_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = stringResource(R.string.air_mouse_camera_permission_needed_desc),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
-                            )
-                            OutlinedButton(
-                                onClick = onOpenAppSettingsClick,
-                                modifier = Modifier.minimumInteractiveComponentSize()
-                            ) {
-                                Text(stringResource(R.string.perm_open_app_settings))
-                            }
-                        }
-                    } else {
-                        Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.VideocamOff,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(34.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.air_mouse_camera_paused_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = stringResource(R.string.air_mouse_camera_paused_desc),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f)
+                if (isSystemActiveOrStarting) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("system_wide_active_card"),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        HankoReticleEmblem(
+                            isActive = true,
+                            contentDesc = stringResource(R.string.air_mouse_system_active_title),
+                            size = 84.dp
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = stringResource(R.string.air_mouse_toggle_overlay),
+                            text = stringResource(
+                                if (systemState is SystemTrackingState.Starting) {
+                                    R.string.state_starting
+                                } else {
+                                    R.string.air_mouse_system_active_title
+                                }
+                            ),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.air_mouse_system_active_desc),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
-                        Switch(
-                            checked = uiState.showLandmarkOverlay,
-                            onCheckedChange = onToggleLandmarkOverlay,
-                            modifier = Modifier.testTag("landmark_overlay_switch")
-                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer
+                        ) {
+                            Text(
+                                text = stringResource(R.string.tracking_privacy_indicator_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = onSystemStartStopClick,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                                .testTag("air_mouse_system_stop_button"),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.secondary,
+                                contentColor = MaterialTheme.colorScheme.onSecondary
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Stop,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.size(8.dp))
+                            Text(
+                                text = stringResource(R.string.home_action_stop),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
                     }
+                } else {
+                    Text(
+                        text = stringResource(R.string.air_mouse_system_standby_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.air_mouse_system_standby_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     Button(
-                        onClick = onStartStopClick,
+                        onClick = onSystemStartStopClick,
                         modifier = Modifier
-                            .height(48.dp)
-                            .testTag("air_mouse_start_stop_button"),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isActive) {
-                                MaterialTheme.colorScheme.secondary
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            }
-                        )
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("air_mouse_system_start_button"),
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(
-                            imageVector = if (isActive) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                            imageVector = Icons.Filled.PlayArrow,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.size(6.dp))
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(
+                            text = stringResource(R.string.home_action_start),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+
+                    if (!isAccessibilityEnabled) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = onOpenAccessibilitySettingsClick,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.perm_accessibility_enable_action),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = onDiagnosticPreviewToggle,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("air_mouse_start_stop_button"),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.8f)
+                        )
+                    ) {
+                        Icon(
+                            imageVector = if (isDiagnosticActive) {
+                                Icons.Filled.VisibilityOff
+                            } else {
+                                Icons.Filled.Visibility
+                            },
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
                         Text(
                             text = stringResource(
-                                if (isActive) R.string.home_action_stop else R.string.home_action_start
+                                if (isDiagnosticActive) {
+                                    R.string.air_mouse_close_diagnostic
+                                } else {
+                                    R.string.air_mouse_open_diagnostic
+                                }
                             ),
                             style = MaterialTheme.typography.labelLarge
                         )
@@ -441,11 +335,260 @@ fun AirMouseScreen(
             }
         }
 
-        // Interactive Cursor Preview Pad
+        // Optional Diagnostic CameraX Preview & 21-Point Landmark Card (only when explicitly opened)
+        if (isDiagnosticActive) {
+            item {
+                TmsoCard(
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .testTag("diagnostic_preview_card"),
+                    highlighted = shouldRunDiagnosticCamera,
+                    elevation = 2.dp
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(260.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (shouldRunDiagnosticCamera) {
+                            var previewViewRef by remember { mutableStateOf<PreviewView?>(null) }
+
+                            AndroidView(
+                                factory = { ctx ->
+                                    PreviewView(ctx).apply {
+                                        implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                                        scaleType = PreviewView.ScaleType.FILL_CENTER
+                                    }.also { previewViewRef = it }
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            )
+
+                            val pv = previewViewRef
+                            if (pv != null) {
+                                DisposableEffect(lifecycleOwner, pv) {
+                                    val tracker = CameraHandTracker(
+                                        context = context,
+                                        onTrackingStateChanged = { state ->
+                                            latestTrackingStateCallback(state)
+                                        },
+                                        onFrameProcessed = { frame ->
+                                            latestFrameCallback(frame)
+                                        }
+                                    )
+                                    tracker.start(lifecycleOwner, pv)
+                                    onDispose {
+                                        tracker.stop()
+                                    }
+                                }
+                            }
+
+                            if (uiState.showLandmarkOverlay) {
+                                HandLandmarkOverlay(
+                                    frame = uiState.handFrame,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+
+                            when (val trackingState = uiState.cameraTrackingState) {
+                                is CameraTrackingState.Initializing -> {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(Color.Black.copy(alpha = 0.48f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                                            modifier = Modifier.padding(20.dp)
+                                        ) {
+                                            CircularProgressIndicator(
+                                                color = MaterialTheme.colorScheme.primary,
+                                                strokeWidth = 2.5.dp
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.air_mouse_initializing),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = Color.White,
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
+                                    }
+                                }
+                                is CameraTrackingState.Error -> {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(MaterialTheme.colorScheme.surfaceContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.padding(24.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.ErrorOutline,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(34.dp)
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.air_mouse_camera_error_title),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.air_mouse_camera_error_desc,
+                                                    trackingState.reason
+                                                ),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
+                                    }
+                                }
+                                is CameraTrackingState.Running -> {
+                                    Row(
+                                        modifier = Modifier
+                                            .align(Alignment.TopStart)
+                                            .padding(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = Color.Black.copy(alpha = 0.62f)
+                                        ) {
+                                            Text(
+                                                text = if (uiState.handFrame.handDetected) {
+                                                    stringResource(R.string.air_mouse_landmarks_label)
+                                                } else {
+                                                    stringResource(R.string.air_mouse_no_hand)
+                                                },
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color.White,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                            )
+                                        }
+
+                                        if (uiState.handFrame.handDetected && uiState.handFrame.pinchDetected) {
+                                            Surface(
+                                                shape = RoundedCornerShape(50),
+                                                color = MaterialTheme.colorScheme.primary
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.air_mouse_pinch_detected),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onPrimary,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    if (!uiState.handFrame.handDetected) {
+                                        Surface(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomCenter)
+                                                .padding(12.dp),
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = Color.Black.copy(alpha = 0.65f)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.PanTool,
+                                                    contentDescription = null,
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Text(
+                                                    text = stringResource(R.string.air_mouse_no_hand_hint),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = Color.White
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                CameraTrackingState.Paused -> Unit
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier.padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.VideocamOff,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.air_mouse_camera_permission_needed_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(R.string.air_mouse_camera_permission_needed_desc),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                                OutlinedButton(
+                                    onClick = onOpenAppSettingsClick,
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Text(stringResource(R.string.perm_open_app_settings))
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.air_mouse_toggle_overlay),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Switch(
+                                checked = uiState.showLandmarkOverlay,
+                                onCheckedChange = onToggleLandmarkOverlay,
+                                modifier = Modifier.testTag("landmark_overlay_switch")
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Interactive Cursor Position & Quick Calibration Pad
         item {
             TmsoCard(
                 modifier = Modifier.widthIn(max = 600.dp),
-                highlighted = uiState.handFrame.handDetected
+                highlighted = isHandTrackedLive
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -494,8 +637,8 @@ fun AirMouseScreen(
                     CursorPreviewCanvas(
                         cursorDiameterDp = uiState.cursorConfig.diameterDp,
                         cursorPosition = uiState.cursorPosition,
-                        isTrackingHand = shouldRunCamera && uiState.handFrame.handDetected,
-                        isPinching = uiState.handFrame.pinchDetected,
+                        isTrackingHand = isHandTrackedLive,
+                        isPinching = isPinchingLive,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -580,7 +723,7 @@ fun AirMouseScreen(
             }
         }
 
-        // Honest V0.2 Scope Notice
+        // Honest V0.3 Scope Notice
         item {
             TmsoCard(
                 modifier = Modifier.widthIn(max = 600.dp),

@@ -48,8 +48,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.data.AirMouseStatus
+import com.example.data.AccessibilityStatus
 import com.example.data.CameraPermissionStatus
+import com.example.data.SystemTrackingState
 import com.example.data.TmsoUiState
 import com.example.ui.components.HankoReticleEmblem
 import com.example.ui.components.StatusChip
@@ -60,15 +61,67 @@ import com.example.ui.components.TmsoCard
 @Composable
 fun HomeDashboardScreen(
     uiState: TmsoUiState,
-    onStartStopClick: () -> Unit,
+    onSystemStartStopClick: () -> Unit,
     onOpenAirMouseClick: () -> Unit,
     onOpenSettingsClick: () -> Unit,
     onOpenAppSettingsClick: () -> Unit,
+    onOpenAccessibilitySettingsClick: () -> Unit,
     onDismissCameraRationale: () -> Unit,
+    onDismissAccessibilityPrompt: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isActive = uiState.airMouseStatus == AirMouseStatus.ACTIVE_PREVIEW
+    val systemState = uiState.systemTrackingState
+    val isTrackingActive = systemState is SystemTrackingState.Active
+    val isTrackingRunning = isTrackingActive || systemState is SystemTrackingState.Starting
+    val isCameraGranted = uiState.cameraPermissionStatus == CameraPermissionStatus.GRANTED
+    val isAccessibilityEnabled = uiState.accessibilityStatus == AccessibilityStatus.ENABLED
+
     var isAccessibilityExpanded by rememberSaveable { mutableStateOf(false) }
+
+    val statusLabel: String
+    val statusTone: StatusTone
+    val statusDescription: String
+
+    when (systemState) {
+        is SystemTrackingState.Active -> {
+            statusLabel = stringResource(R.string.state_tracking_active)
+            statusTone = StatusTone.ACCENT
+            statusDescription = stringResource(R.string.home_desc_active)
+        }
+        is SystemTrackingState.Starting -> {
+            statusLabel = stringResource(R.string.state_starting)
+            statusTone = StatusTone.ACCENT
+            statusDescription = stringResource(R.string.home_desc_starting)
+        }
+        is SystemTrackingState.Error -> {
+            statusLabel = stringResource(R.string.state_error)
+            statusTone = StatusTone.WARNING
+            statusDescription = stringResource(R.string.home_desc_error, systemState.reason)
+        }
+        is SystemTrackingState.Stopped -> {
+            when {
+                !isCameraGranted -> {
+                    statusLabel = stringResource(R.string.state_camera_required)
+                    statusTone = if (uiState.cameraPermissionStatus == CameraPermissionStatus.DENIED_AFTER_PROMPT) {
+                        StatusTone.WARNING
+                    } else {
+                        StatusTone.NEUTRAL
+                    }
+                    statusDescription = stringResource(R.string.home_desc_camera_required)
+                }
+                !isAccessibilityEnabled -> {
+                    statusLabel = stringResource(R.string.state_accessibility_required)
+                    statusTone = StatusTone.WARNING
+                    statusDescription = stringResource(R.string.home_desc_accessibility_required)
+                }
+                else -> {
+                    statusLabel = stringResource(R.string.state_ready)
+                    statusTone = StatusTone.SUCCESS
+                    statusDescription = stringResource(R.string.home_desc_ready)
+                }
+            }
+        }
+    }
 
     LazyColumn(
         modifier = modifier
@@ -86,7 +139,7 @@ fun HomeDashboardScreen(
         item {
             TmsoCard(
                 modifier = Modifier.widthIn(max = 600.dp),
-                highlighted = isActive,
+                highlighted = isTrackingRunning,
                 elevation = 2.dp
             ) {
                 Row(
@@ -109,10 +162,8 @@ fun HomeDashboardScreen(
                     }
 
                     StatusChip(
-                        label = stringResource(
-                            if (isActive) R.string.home_status_active else R.string.home_status_ready
-                        ),
-                        tone = if (isActive) StatusTone.ACCENT else StatusTone.NEUTRAL
+                        label = statusLabel,
+                        tone = statusTone
                     )
                 }
 
@@ -123,41 +174,55 @@ fun HomeDashboardScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     HankoReticleEmblem(
-                        isActive = isActive,
-                        contentDesc = stringResource(
-                            if (isActive) R.string.home_status_active else R.string.home_status_ready
-                        ),
+                        isActive = isTrackingRunning,
+                        contentDesc = statusLabel,
                         size = 100.dp
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = stringResource(
-                            if (isActive) R.string.home_status_active_desc else R.string.home_status_standby_desc
-                        ),
+                        text = statusDescription,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
+
+                    AnimatedVisibility(visible = isTrackingRunning) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer
+                        ) {
+                            Text(
+                                text = stringResource(R.string.tracking_privacy_indicator_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(22.dp))
 
                 Button(
-                    onClick = onStartStopClick,
+                    onClick = onSystemStartStopClick,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp)
                         .testTag("start_stop_button"),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isActive) {
+                        containerColor = if (isTrackingRunning) {
                             MaterialTheme.colorScheme.secondary
                         } else {
                             MaterialTheme.colorScheme.primary
                         },
-                        contentColor = if (isActive) {
+                        contentColor = if (isTrackingRunning) {
                             MaterialTheme.colorScheme.onSecondary
                         } else {
                             MaterialTheme.colorScheme.onPrimary
@@ -165,40 +230,95 @@ fun HomeDashboardScreen(
                     )
                 ) {
                     Icon(
-                        imageVector = if (isActive) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                        imageVector = if (isTrackingRunning) Icons.Filled.Stop else Icons.Filled.PlayArrow,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Text(
                         text = stringResource(
-                            if (isActive) R.string.home_action_stop else R.string.home_action_start
+                            if (isTrackingRunning) R.string.home_action_stop else R.string.home_action_start
                         ),
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
 
-                AnimatedVisibility(visible = isActive) {
-                    Column {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = onOpenAirMouseClick,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("open_air_mouse_button"),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = onOpenAirMouseClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("open_air_mouse_button"),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Radar,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text(
+                        text = stringResource(R.string.home_action_open_air_mouse),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+
+        // Accessibility Service Prompt Banner
+        item {
+            AnimatedVisibility(visible = uiState.showAccessibilityPromptBanner && !isAccessibilityEnabled) {
+                TmsoCard(
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .testTag("accessibility_prompt_banner"),
+                    highlighted = true
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.perm_accessibility_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        StatusChip(
+                            label = stringResource(R.string.state_accessibility_required),
+                            tone = StatusTone.WARNING
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.perm_accessibility_prompt_banner),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                    ) {
+                        TextButton(
+                            onClick = onDismissAccessibilityPrompt,
+                            modifier = Modifier.minimumInteractiveComponentSize()
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Radar,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.size(8.dp))
                             Text(
-                                text = stringResource(R.string.home_action_open_air_mouse),
+                                text = stringResource(R.string.perm_dismiss),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                        TextButton(
+                            onClick = onOpenAccessibilitySettingsClick,
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Text(
+                                text = stringResource(R.string.perm_accessibility_enable_action),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -280,7 +400,6 @@ fun HomeDashboardScreen(
 
         // Camera Access Status Card
         item {
-            val isCameraGranted = uiState.cameraPermissionStatus == CameraPermissionStatus.GRANTED
             val isDeclined = uiState.cameraPermissionStatus == CameraPermissionStatus.DENIED_AFTER_PROMPT
 
             TmsoCard(modifier = Modifier.widthIn(max = 600.dp)) {
@@ -359,7 +478,11 @@ fun HomeDashboardScreen(
                         Icon(
                             imageVector = Icons.Filled.AccessibilityNew,
                             contentDescription = stringResource(R.string.perm_accessibility_title),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (isAccessibilityEnabled) {
+                                MaterialTheme.colorScheme.tertiary
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -369,8 +492,14 @@ fun HomeDashboardScreen(
                         )
                     }
                     StatusChip(
-                        label = stringResource(R.string.perm_accessibility_status),
-                        tone = StatusTone.NEUTRAL
+                        label = stringResource(
+                            if (isAccessibilityEnabled) {
+                                R.string.perm_accessibility_enabled
+                            } else {
+                                R.string.perm_accessibility_disabled
+                            }
+                        ),
+                        tone = if (isAccessibilityEnabled) StatusTone.SUCCESS else StatusTone.WARNING
                     )
                 }
 
@@ -381,6 +510,27 @@ fun HomeDashboardScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedButton(
+                    onClick = onOpenAccessibilitySettingsClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("open_accessibility_settings_button"),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = if (isAccessibilityEnabled) 0.35f else 0.7f)
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.perm_accessibility_enable_action),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(8.dp))
 

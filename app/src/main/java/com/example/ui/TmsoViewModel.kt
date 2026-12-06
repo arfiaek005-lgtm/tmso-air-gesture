@@ -3,8 +3,9 @@ package com.example.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.accessibility.AccessibilityStatusHelper
 import com.example.cursor.CursorCoordinateMapper
+import com.example.data.AccessibilityStatus
+import com.example.data.AirMouseRuntimeBridge
 import com.example.data.AirMouseStatus
 import com.example.data.AppLanguage
 import com.example.data.AppThemeMode
@@ -12,6 +13,7 @@ import com.example.data.CameraPermissionStatus
 import com.example.data.CameraTrackingState
 import com.example.data.HandTrackingFrame
 import com.example.data.NormalizedPoint
+import com.example.data.SystemTrackingState
 import com.example.data.TmsoSettingsRepository
 import com.example.data.TmsoUiState
 import com.example.gestures.GestureCatalog
@@ -27,7 +29,6 @@ class TmsoViewModel(
 
     private val _uiState = MutableStateFlow(
         TmsoUiState(
-            accessibilityStatus = AccessibilityStatusHelper.getStatus(),
             plannedGestures = GestureCatalog.getMappings()
         )
     )
@@ -46,57 +47,194 @@ class TmsoViewModel(
                 }
             }
         }
+
+        viewModelScope.launch {
+            AirMouseRuntimeBridge.systemTrackingState.collect { trackingState ->
+                _uiState.update { current ->
+                    current.copy(systemTrackingState = trackingState)
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            AirMouseRuntimeBridge.accessibilityConnected.collect { connected ->
+                _uiState.update { current ->
+                    current.copy(
+                        isAccessibilityConnected = connected,
+                        accessibilityStatus = if (connected) {
+                            AccessibilityStatus.ENABLED
+                        } else {
+                            current.accessibilityStatus
+                        },
+                        showAccessibilityPromptBanner = if (connected) {
+                            false
+                        } else {
+                            current.showAccessibilityPromptBanner
+                        }
+                    )
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            AirMouseRuntimeBridge.cursorState.collect { cursorState ->
+                _uiState.update { current ->
+                    val shouldUpdatePosition = current.systemTrackingState is SystemTrackingState.Active
+                    current.copy(
+                        systemCursorState = cursorState,
+                        cursorPosition = if (shouldUpdatePosition) {
+                            NormalizedPoint(cursorState.normalizedX, cursorState.normalizedY)
+                        } else {
+                            current.cursorPosition
+                        }
+                    )
+                }
+            }
+        }
     }
 
-    fun syncCameraPermissionStatus(status: CameraPermissionStatus) {
+    fun syncSystemPermissions(
+        cameraStatus: CameraPermissionStatus,
+        accessibilityStatus: AccessibilityStatus,
+        stopSystemServiceIfRevoked: () -> Unit = {}
+    ) {
+        val wasSystemActive = _uiState.value.systemTrackingState is SystemTrackingState.Active ||
+            _uiState.value.systemTrackingState is SystemTrackingState.Starting
+
+        if (wasSystemActive && cameraStatus != CameraPermissionStatus.GRANTED) {
+            stopSystemServiceIfRevoked()
+        }
+
         _uiState.update { current ->
-            val effectiveStatus = if (
-                status == CameraPermissionStatus.NOT_GRANTED &&
+            val effectiveCamera = if (
+                cameraStatus == CameraPermissionStatus.NOT_GRANTED &&
                 current.cameraPermissionStatus == CameraPermissionStatus.DENIED_AFTER_PROMPT
             ) {
                 CameraPermissionStatus.DENIED_AFTER_PROMPT
             } else {
-                status
+                cameraStatus
             }
-            val updatedBanner = if (effectiveStatus == CameraPermissionStatus.GRANTED) {
-                false
+            val effectiveAccessibility = if (current.isAccessibilityConnected) {
+                AccessibilityStatus.ENABLED
             } else {
-                current.showCameraRationaleBanner
+                accessibilityStatus
             }
-            val updatedAirMouse = if (effectiveStatus != CameraPermissionStatus.GRANTED) {
-                AirMouseStatus.STANDBY
-            } else {
-                current.airMouseStatus
-            }
+
             current.copy(
-                cameraPermissionStatus = effectiveStatus,
-                airMouseStatus = updatedAirMouse,
-                showCameraRationaleBanner = updatedBanner
+                cameraPermissionStatus = effectiveCamera,
+                accessibilityStatus = effectiveAccessibility,
+                airMouseStatus = if (effectiveCamera != CameraPermissionStatus.GRANTED) {
+                    AirMouseStatus.STANDBY
+                } else {
+                    current.airMouseStatus
+                },
+                showCameraRationaleBanner = if (effectiveCamera == CameraPermissionStatus.GRANTED) {
+                    false
+                } else {
+                    current.showCameraRationaleBanner
+                },
+                showAccessibilityPromptBanner = if (effectiveAccessibility == AccessibilityStatus.ENABLED) {
+                    false
+                } else {
+                    current.showAccessibilityPromptBanner
+                }
             )
         }
     }
 
-    fun onStartStopClicked(requestCameraPermission: () -> Unit) {
+    fun syncCameraPermissionStatus(status: CameraPermissionStatus) {
+        syncSystemPermissions(
+            cameraStatus = status,
+            accessibilityStatus = _uiState.value.accessibilityStatus
+        )
+    }
+
+    /**
+     * Primary V0.3 System-Wide Start/Stop action.
+     * Ensures explicit camera permission and opt-in AccessibilityService before starting foreground tracking.
+     */
+    fun onSystemStartStopClicked(
+        requestCameraPermission: () -> Unit,
+        onAccessibilityMissing: () -> Unit,
+        startSystemTrackingService: () -> Unit,
+        stopSystemTrackingService: () -> Unit
+    ) {
         val current = _uiState.value
-        if (current.airMouseStatus == AirMouseStatus.ACTIVE_PREVIEW) {
-            stopAirMouse()
+        val isSystemRunning = current.systemTrackingState is SystemTrackingState.Active ||
+            current.systemTrackingState is SystemTrackingState.Starting
+
+        if (isSystemRunning) {
+            stopSystemTrackingService()
             return
         }
 
+        if (current.cameraPermissionStatus != CameraPermissionStatus.GRANTED) {
+            requestCameraPermission()
+            return
+        }
+
+        if (current.accessibilityStatus != AccessibilityStatus.ENABLED) {
+            _uiState.update { it.copy(showAccessibilityPromptBanner = true) }
+            onAccessibilityMissing()
+            return
+        }
+
+        // Stop diagnostic preview first so there is never more than one active CameraX instance
+        if (current.airMouseStatus == AirMouseStatus.ACTIVE_PREVIEW) {
+            stopDiagnosticPreview()
+        }
+
+        _uiState.update { it.copy(showAccessibilityPromptBanner = false) }
+        startSystemTrackingService()
+    }
+
+    /**
+     * Diagnostic in-app V0.2 preview toggle. Stops system-wide foreground tracking if running
+     * to guarantee single-camera exclusivity.
+     */
+    fun onStartStopClicked(
+        stopSystemTrackingService: () -> Unit = {},
+        requestCameraPermission: () -> Unit
+    ) {
+        val current = _uiState.value
+        if (current.airMouseStatus == AirMouseStatus.ACTIVE_PREVIEW) {
+            stopDiagnosticPreview()
+            return
+        }
+
+        if (current.systemTrackingState is SystemTrackingState.Active ||
+            current.systemTrackingState is SystemTrackingState.Starting
+        ) {
+            stopSystemTrackingService()
+        }
+
         if (current.cameraPermissionStatus == CameraPermissionStatus.GRANTED) {
-            activatePreview()
+            activateDiagnosticPreview()
         } else {
             requestCameraPermission()
         }
     }
 
-    fun onCameraPermissionResult(granted: Boolean) {
+    fun onCameraPermissionResult(
+        granted: Boolean,
+        activateDiagnosticPreviewOnGrant: Boolean = false
+    ) {
         if (granted) {
             _uiState.update { current ->
+                val needsAccessibility = current.accessibilityStatus != AccessibilityStatus.ENABLED
                 current.copy(
                     cameraPermissionStatus = CameraPermissionStatus.GRANTED,
-                    airMouseStatus = AirMouseStatus.ACTIVE_PREVIEW,
-                    showCameraRationaleBanner = false
+                    airMouseStatus = if (activateDiagnosticPreviewOnGrant) {
+                        AirMouseStatus.ACTIVE_PREVIEW
+                    } else {
+                        current.airMouseStatus
+                    },
+                    showCameraRationaleBanner = false,
+                    showAccessibilityPromptBanner = if (!activateDiagnosticPreviewOnGrant && needsAccessibility) {
+                        true
+                    } else {
+                        current.showAccessibilityPromptBanner
+                    }
                 )
             }
         } else {
@@ -131,7 +269,8 @@ class TmsoViewModel(
                 CursorCoordinateMapper.mapAndSmooth(
                     fingertip = frame.indexFingertip,
                     previousCursor = current.cursorPosition,
-                    config = current.cursorConfig
+                    config = current.cursorConfig,
+                    alreadyMirrored = true
                 )
             } else {
                 current.cursorPosition
@@ -149,6 +288,10 @@ class TmsoViewModel(
 
     fun dismissCameraRationaleBanner() {
         _uiState.update { it.copy(showCameraRationaleBanner = false) }
+    }
+
+    fun dismissAccessibilityPromptBanner() {
+        _uiState.update { it.copy(showAccessibilityPromptBanner = false) }
     }
 
     fun updateCursorDiameter(diameterDp: Int) {
@@ -187,7 +330,7 @@ class TmsoViewModel(
         }
     }
 
-    private fun activatePreview() {
+    private fun activateDiagnosticPreview() {
         _uiState.update { current ->
             current.copy(
                 airMouseStatus = AirMouseStatus.ACTIVE_PREVIEW,
@@ -196,7 +339,7 @@ class TmsoViewModel(
         }
     }
 
-    private fun stopAirMouse() {
+    private fun stopDiagnosticPreview() {
         _uiState.update { current ->
             current.copy(
                 airMouseStatus = AirMouseStatus.STANDBY,

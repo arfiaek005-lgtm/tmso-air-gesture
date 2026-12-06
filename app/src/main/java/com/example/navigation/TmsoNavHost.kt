@@ -41,9 +41,12 @@ import com.example.ui.screens.SettingsScreen
 @Composable
 fun TmsoAppScaffold(
     uiState: TmsoUiState,
-    onStartStopClick: () -> Unit,
+    onSystemStartStopClick: () -> Unit,
+    onDiagnosticPreviewToggle: () -> Unit,
     onOpenAppSettingsClick: () -> Unit,
+    onOpenAccessibilitySettingsClick: () -> Unit,
     onDismissCameraRationale: () -> Unit,
+    onDismissAccessibilityPrompt: () -> Unit,
     onCameraTrackingStateChanged: (CameraTrackingState) -> Unit,
     onHandFrameProcessed: (HandTrackingFrame) -> Unit,
     onToggleLandmarkOverlay: (Boolean) -> Unit,
@@ -167,18 +170,22 @@ fun TmsoAppScaffold(
                     composable(TmsoDestination.ROUTE_HOME) {
                         HomeDashboardScreen(
                             uiState = uiState,
-                            onStartStopClick = onStartStopClick,
+                            onSystemStartStopClick = onSystemStartStopClick,
                             onOpenAirMouseClick = { navigateTo(TmsoDestination.ROUTE_AIR_MOUSE) },
                             onOpenSettingsClick = { navigateTo(TmsoDestination.ROUTE_SETTINGS) },
                             onOpenAppSettingsClick = onOpenAppSettingsClick,
-                            onDismissCameraRationale = onDismissCameraRationale
+                            onOpenAccessibilitySettingsClick = onOpenAccessibilitySettingsClick,
+                            onDismissCameraRationale = onDismissCameraRationale,
+                            onDismissAccessibilityPrompt = onDismissAccessibilityPrompt
                         )
                     }
                     composable(TmsoDestination.ROUTE_AIR_MOUSE) {
                         AirMouseScreen(
                             uiState = uiState,
-                            onStartStopClick = onStartStopClick,
+                            onSystemStartStopClick = onSystemStartStopClick,
+                            onDiagnosticPreviewToggle = onDiagnosticPreviewToggle,
                             onOpenAppSettingsClick = onOpenAppSettingsClick,
+                            onOpenAccessibilitySettingsClick = onOpenAccessibilitySettingsClick,
                             onCameraTrackingStateChanged = onCameraTrackingStateChanged,
                             onHandFrameProcessed = onHandFrameProcessed,
                             onToggleLandmarkOverlay = onToggleLandmarkOverlay,

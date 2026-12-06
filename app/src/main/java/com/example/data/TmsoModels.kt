@@ -34,10 +34,12 @@ enum class CameraPermissionStatus {
 }
 
 enum class AccessibilityStatus {
-    NOT_CONFIGURED_V02
+    DISABLED,
+    ENABLED
 }
 
 enum class GestureAvailability {
+    SYSTEM_WIDE_V03,
     IN_APP_PREVIEW,
     PLANNED
 }
@@ -68,6 +70,20 @@ data class NormalizedPoint(
     val z: Float = 0f
 )
 
+data class ScreenBounds(
+    val widthPx: Int,
+    val heightPx: Int,
+    val insetLeftPx: Int = 0,
+    val insetTopPx: Int = 0,
+    val insetRightPx: Int = 0,
+    val insetBottomPx: Int = 0
+)
+
+data class ScreenPoint(
+    val x: Float,
+    val y: Float
+)
+
 data class HandTrackingFrame(
     val handDetected: Boolean = false,
     val landmarks: List<NormalizedPoint> = emptyList(),
@@ -85,6 +101,22 @@ sealed interface CameraTrackingState {
     data object Running : CameraTrackingState
     data class Error(val reason: String) : CameraTrackingState
 }
+
+sealed interface SystemTrackingState {
+    data object Stopped : SystemTrackingState
+    data object Starting : SystemTrackingState
+    data object Active : SystemTrackingState
+    data class Error(val reason: String) : SystemTrackingState
+}
+
+data class SystemCursorState(
+    val visible: Boolean = false,
+    val normalizedX: Float = 0.5f,
+    val normalizedY: Float = 0.5f,
+    val handDetected: Boolean = false,
+    val isPinching: Boolean = false,
+    val cursorDiameterDp: Int = CursorConfig.DEFAULT_CURSOR_DIAMETER_DP
+)
 
 data class GestureMapping(
     val id: String,
@@ -105,7 +137,10 @@ data class TmsoUserPreferences(
 data class TmsoUiState(
     val airMouseStatus: AirMouseStatus = AirMouseStatus.STANDBY,
     val cameraPermissionStatus: CameraPermissionStatus = CameraPermissionStatus.NOT_GRANTED,
-    val accessibilityStatus: AccessibilityStatus = AccessibilityStatus.NOT_CONFIGURED_V02,
+    val accessibilityStatus: AccessibilityStatus = AccessibilityStatus.DISABLED,
+    val isAccessibilityConnected: Boolean = false,
+    val systemTrackingState: SystemTrackingState = SystemTrackingState.Stopped,
+    val systemCursorState: SystemCursorState = SystemCursorState(),
     val cursorConfig: CursorConfig = CursorConfig(),
     val language: AppLanguage = AppLanguage.ENGLISH,
     val themeMode: AppThemeMode = AppThemeMode.LIGHT,
@@ -114,5 +149,6 @@ data class TmsoUiState(
     val handFrame: HandTrackingFrame = HandTrackingFrame(),
     val cursorPosition: NormalizedPoint = NormalizedPoint(0.5f, 0.5f),
     val plannedGestures: List<GestureMapping> = emptyList(),
-    val showCameraRationaleBanner: Boolean = false
+    val showCameraRationaleBanner: Boolean = false,
+    val showAccessibilityPromptBanner: Boolean = false
 )

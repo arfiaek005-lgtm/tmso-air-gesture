@@ -7,6 +7,7 @@ import android.util.Size
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCase
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -21,8 +22,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Manages the CameraX front-camera preview and local MediaPipe hand landmark analysis lifecycle.
- * Strictly active only while explicitly bound on the Air Mouse screen; stops and releases all resources on exit.
+ * Shared CameraX + MediaPipe HandLandmarker controller.
+ * - When [previewView] is non-null: binds Preview + ImageAnalysis (in-app diagnostic mode).
+ * - When [previewView] is null: binds ImageAnalysis only (headless system-wide tracking service).
  */
 class CameraHandTracker(
     context: Context,
@@ -31,6 +33,7 @@ class CameraHandTracker(
 ) {
     private val appContext = context.applicationContext
     private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val isStarted = AtomicBoolean(false)
     private val isStopped = AtomicBoolean(false)
 
     private var cameraProvider: ProcessCameraProvider? = null
@@ -39,9 +42,10 @@ class CameraHandTracker(
 
     fun start(
         lifecycleOwner: LifecycleOwner,
-        previewView: PreviewView
+        previewView: PreviewView? = null,
+        initialTargetRotation: Int? = null
     ) {
-        if (isStopped.get()) return
+        if (isStopped.get() || !isStarted.compareAndSet(false, true)) return
         onTrackingStateChanged(CameraTrackingState.Initializing)
 
         val providerFuture = ProcessCameraProvider.getInstance(appContext)
@@ -74,20 +78,27 @@ class CameraHandTracker(
                     )
                     .build()
 
-                val preview = Preview.Builder()
-                    .setResolutionSelector(resolutionSelector)
-                    .build()
-                    .also { it.surfaceProvider = previewView.surfaceProvider }
+                val previewUseCase: Preview? = previewView?.let { pv ->
+                    Preview.Builder()
+                        .setResolutionSelector(resolutionSelector)
+                        .build()
+                        .also { it.surfaceProvider = pv.surfaceProvider }
+                }
 
                 if (landmarkerProcessor == null) {
                     landmarkerProcessor = HandLandmarkerProcessor(appContext)
                 }
 
-                val analysis = ImageAnalysis.Builder()
+                val analysisBuilder = ImageAnalysis.Builder()
                     .setResolutionSelector(resolutionSelector)
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
-                    .build()
+
+                if (initialTargetRotation != null) {
+                    analysisBuilder.setTargetRotation(initialTargetRotation)
+                }
+
+                val analysis = analysisBuilder.build()
                 imageAnalysis = analysis
 
                 analysis.setAnalyzer(analysisExecutor) { imageProxy ->
@@ -123,12 +134,16 @@ class CameraHandTracker(
                     }
                 }
 
+                val useCases = mutableListOf<UseCase>(analysis)
+                if (previewUseCase != null) {
+                    useCases.add(0, previewUseCase)
+                }
+
                 provider.unbindAll()
                 provider.bindToLifecycle(
                     lifecycleOwner,
                     cameraSelector,
-                    preview,
-                    analysis
+                    *useCases.toTypedArray()
                 )
                 onTrackingStateChanged(CameraTrackingState.Running)
             } catch (t: Throwable) {
@@ -139,6 +154,10 @@ class CameraHandTracker(
         }, ContextCompat.getMainExecutor(appContext))
     }
 
+    fun updateTargetRotation(rotation: Int) {
+        imageAnalysis?.targetRotation = rotation
+    }
+
     fun stop() {
         if (!isStopped.compareAndSet(false, true)) return
         try {
@@ -147,6 +166,9 @@ class CameraHandTracker(
         } catch (_: Throwable) {
             // Ignore cleanup exceptions during teardown
         }
+        imageAnalysis = null
+        cameraProvider = null
+
         analysisExecutor.execute {
             try {
                 landmarkerProcessor?.close()

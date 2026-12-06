@@ -1,6 +1,9 @@
 package com.example
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,16 +13,22 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.accessibility.AccessibilityStatusHelper
+import com.example.camera.AirMouseTrackingService
 import com.example.camera.CameraPermissionHelper
+import com.example.data.AccessibilityStatus
 import com.example.data.AppLanguage
 import com.example.data.AppThemeMode
 import com.example.data.DataStoreTmsoSettingsRepository
@@ -54,22 +63,73 @@ class MainActivity : ComponentActivity() {
                 LocaleHelper.applyLanguageContext(baseContext, uiState.language)
             }
 
+            var pendingDiagnosticAfterCamera by remember { mutableStateOf(false) }
+            var pendingSystemStartAfterCamera by remember { mutableStateOf(false) }
+            var promptedNotificationPermission by remember { mutableStateOf(false) }
+
+            val notificationPermissionLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestPermission(),
+                onResult = {
+                    // Start tracking regardless so declining notification permission never blocks tracking
+                    AirMouseTrackingService.start(baseContext)
+                }
+            )
+
+            val launchSystemTrackingService = remember(baseContext) {
+                {
+                    val needsNotificationPermission =
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            !promptedNotificationPermission &&
+                            ContextCompat.checkSelfPermission(
+                                baseContext,
+                                Manifest.permission.POST_NOTIFICATIONS
+                            ) != PackageManager.PERMISSION_GRANTED
+
+                    if (needsNotificationPermission) {
+                        promptedNotificationPermission = true
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        AirMouseTrackingService.start(baseContext)
+                    }
+                }
+            }
+
             val cameraPermissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestPermission(),
                 onResult = { granted ->
-                    viewModel.onCameraPermissionResult(granted)
+                    val activateDiagnostic = pendingDiagnosticAfterCamera
+                    val startSystemIfReady = pendingSystemStartAfterCamera
+                    pendingDiagnosticAfterCamera = false
+                    pendingSystemStartAfterCamera = false
+
+                    viewModel.onCameraPermissionResult(
+                        granted = granted,
+                        activateDiagnosticPreviewOnGrant = activateDiagnostic
+                    )
+
+                    if (granted && startSystemIfReady) {
+                        if (AccessibilityStatusHelper.getStatus(baseContext) == AccessibilityStatus.ENABLED) {
+                            launchSystemTrackingService()
+                        } else {
+                            AccessibilityStatusHelper.openAccessibilitySettings(baseContext)
+                        }
+                    }
                 }
             )
 
             LaunchedEffect(Unit) {
-                viewModel.syncCameraPermissionStatus(
-                    CameraPermissionHelper.getCurrentStatus(baseContext)
+                viewModel.syncSystemPermissions(
+                    cameraStatus = CameraPermissionHelper.getCurrentStatus(baseContext),
+                    accessibilityStatus = AccessibilityStatusHelper.getStatus(baseContext),
+                    stopSystemServiceIfRevoked = { AirMouseTrackingService.stop(baseContext) }
                 )
             }
 
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-                viewModel.syncCameraPermissionStatus(
-                    CameraPermissionHelper.getCurrentStatus(baseContext)
+                viewModel.syncSystemPermissions(
+                    cameraStatus = CameraPermissionHelper.getCurrentStatus(baseContext),
+                    accessibilityStatus = AccessibilityStatusHelper.getStatus(baseContext),
+                    stopSystemServiceIfRevoked = { AirMouseTrackingService.stop(baseContext) }
                 )
             }
 
@@ -84,15 +144,42 @@ class MainActivity : ComponentActivity() {
                 ) {
                     TmsoAppScaffold(
                         uiState = uiState,
-                        onStartStopClick = {
-                            viewModel.onStartStopClicked {
-                                cameraPermissionLauncher.launch(CameraPermissionHelper.CAMERA_PERMISSION)
-                            }
+                        onSystemStartStopClick = {
+                            viewModel.onSystemStartStopClicked(
+                                requestCameraPermission = {
+                                    pendingDiagnosticAfterCamera = false
+                                    pendingSystemStartAfterCamera = true
+                                    cameraPermissionLauncher.launch(CameraPermissionHelper.CAMERA_PERMISSION)
+                                },
+                                onAccessibilityMissing = {
+                                    AccessibilityStatusHelper.openAccessibilitySettings(baseContext)
+                                },
+                                startSystemTrackingService = launchSystemTrackingService,
+                                stopSystemTrackingService = {
+                                    AirMouseTrackingService.stop(baseContext)
+                                }
+                            )
+                        },
+                        onDiagnosticPreviewToggle = {
+                            viewModel.onStartStopClicked(
+                                stopSystemTrackingService = {
+                                    AirMouseTrackingService.stop(baseContext)
+                                },
+                                requestCameraPermission = {
+                                    pendingSystemStartAfterCamera = false
+                                    pendingDiagnosticAfterCamera = true
+                                    cameraPermissionLauncher.launch(CameraPermissionHelper.CAMERA_PERMISSION)
+                                }
+                            )
                         },
                         onOpenAppSettingsClick = {
                             CameraPermissionHelper.openAppSettings(baseContext)
                         },
+                        onOpenAccessibilitySettingsClick = {
+                            AccessibilityStatusHelper.openAccessibilitySettings(baseContext)
+                        },
                         onDismissCameraRationale = viewModel::dismissCameraRationaleBanner,
+                        onDismissAccessibilityPrompt = viewModel::dismissAccessibilityPromptBanner,
                         onCameraTrackingStateChanged = viewModel::onCameraTrackingStateChanged,
                         onHandFrameProcessed = viewModel::onHandFrameProcessed,
                         onToggleLandmarkOverlay = viewModel::updateShowLandmarkOverlay,
