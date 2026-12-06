@@ -1,4 +1,4 @@
-name: TMSO Android Build
+name: TMSO-V0.2.0-preview
 
 on:
   workflow_dispatch:
