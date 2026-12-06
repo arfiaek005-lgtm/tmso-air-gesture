@@ -23,10 +23,22 @@ object CursorConfigController {
         return (clamped * 10f).roundToInt() / 10f
     }
 
-    fun sanitize(diameterDp: Int, sensitivity: Float): CursorConfig {
+    fun clampSmoothing(smoothingPercent: Int): Int {
+        return smoothingPercent.coerceIn(
+            CursorConfig.MIN_SMOOTHING_PERCENT,
+            CursorConfig.MAX_SMOOTHING_PERCENT
+        )
+    }
+
+    fun sanitize(
+        diameterDp: Int,
+        sensitivity: Float,
+        smoothingPercent: Int = CursorConfig.DEFAULT_SMOOTHING_PERCENT
+    ): CursorConfig {
         return CursorConfig(
             diameterDp = clampDiameter(diameterDp),
-            sensitivityMultiplier = clampSensitivity(sensitivity)
+            sensitivityMultiplier = clampSensitivity(sensitivity),
+            smoothingPercent = clampSmoothing(smoothingPercent)
         )
     }
 }

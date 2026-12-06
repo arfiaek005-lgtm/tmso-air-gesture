@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -11,113 +12,213 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.data.AirMouseStatus
+import com.example.data.AppLanguage
+import com.example.data.AppThemeMode
 import com.example.data.CursorConfig
+import com.example.data.NormalizedPoint
 import com.example.data.TmsoUiState
 import com.example.ui.components.CursorPreviewCanvas
-import com.example.ui.components.StatusChip
-import com.example.ui.components.StatusTone
 import com.example.ui.components.TmsoCard
-import com.example.ui.theme.CyanOutline
-import com.example.ui.theme.ElectricCyan
-import com.example.ui.theme.ObsidianBlack
-import com.example.ui.theme.ObsidianCard
-import com.example.ui.theme.SlateOutline
-import com.example.ui.theme.StatusEmerald
 import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
     uiState: TmsoUiState,
+    onLanguageSelected: (AppLanguage) -> Unit,
+    onThemeModeSelected: (AppThemeMode) -> Unit,
     onCursorDiameterChange: (Int) -> Unit,
     onSensitivityChange: (Float) -> Unit,
+    onSmoothingChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isArmed = uiState.airMouseStatus == AirMouseStatus.PREVIEW_ACTIVE
-
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .testTag("settings_screen"),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         item {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 600.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .widthIn(max = 600.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.settings_header),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = ElectricCyan
+                    text = stringResource(R.string.settings_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
-                StatusChip(label = "LOCAL ONLY", tone = StatusTone.EMERALD)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.settings_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
-        // Cursor Size Preview + Sensitivity Placeholder
+        // Language Selection (Arabic / English)
+        item {
+            TmsoCard(modifier = Modifier.widthIn(max = 600.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Language,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_language_section),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.settings_language_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SelectablePillOption(
+                        label = stringResource(R.string.settings_language_english),
+                        selected = uiState.language == AppLanguage.ENGLISH,
+                        onClick = { onLanguageSelected(AppLanguage.ENGLISH) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("lang_english_option")
+                    )
+                    SelectablePillOption(
+                        label = stringResource(R.string.settings_language_arabic),
+                        selected = uiState.language == AppLanguage.ARABIC,
+                        onClick = { onLanguageSelected(AppLanguage.ARABIC) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("lang_arabic_option")
+                    )
+                }
+            }
+        }
+
+        // Appearance Theme Selection (Light Ivory default / Dark Charcoal optional)
+        item {
+            TmsoCard(modifier = Modifier.widthIn(max = 600.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_theme_section),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.settings_theme_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SelectablePillOption(
+                        label = stringResource(R.string.settings_theme_light),
+                        icon = Icons.Filled.LightMode,
+                        selected = uiState.themeMode == AppThemeMode.LIGHT,
+                        onClick = { onThemeModeSelected(AppThemeMode.LIGHT) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("theme_light_option")
+                    )
+                    SelectablePillOption(
+                        label = stringResource(R.string.settings_theme_dark),
+                        icon = Icons.Filled.DarkMode,
+                        selected = uiState.themeMode == AppThemeMode.DARK,
+                        onClick = { onThemeModeSelected(AppThemeMode.DARK) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("theme_dark_option")
+                    )
+                }
+            }
+        }
+
+        // Cursor Size, Sensitivity & Smoothing Calibration
         item {
             TmsoCard(modifier = Modifier.widthIn(max = 600.dp)) {
                 Text(
                     text = stringResource(R.string.settings_cursor_section),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ElectricCyan
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(140.dp)
+                        .height(132.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(ObsidianBlack)
-                        .border(1.dp, CyanOutline, RoundedCornerShape(16.dp)),
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     CursorPreviewCanvas(
                         cursorDiameterDp = uiState.cursorConfig.diameterDp,
-                        isArmed = isArmed,
+                        cursorPosition = NormalizedPoint(0.5f, 0.5f),
+                        isTrackingHand = true,
+                        isPinching = false,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = stringResource(R.string.settings_cursor_size_label),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -126,10 +227,9 @@ fun SettingsScreen(
                             uiState.cursorConfig.diameterDp
                         ),
                         style = MaterialTheme.typography.labelLarge,
-                        color = ElectricCyan
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
-
                 Slider(
                     value = uiState.cursorConfig.diameterDp.toFloat(),
                     onValueChange = { onCursorDiameterChange(it.roundToInt()) },
@@ -138,35 +238,31 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .testTag("cursor_size_slider"),
                     colors = SliderDefaults.colors(
-                        thumbColor = ElectricCyan,
-                        activeTrackColor = ElectricCyan,
-                        inactiveTrackColor = SlateOutline
+                        thumbColor = MaterialTheme.colorScheme.primary,
+                        activeTrackColor = MaterialTheme.colorScheme.primary
                     )
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = stringResource(R.string.settings_sensitivity_label),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    StatusChip(
-                        label = stringResource(
+                    Text(
+                        text = stringResource(
                             R.string.settings_sensitivity_value,
                             uiState.cursorConfig.sensitivityMultiplier
                         ),
-                        tone = StatusTone.MUTED,
-                        showDot = false
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
-
                 Slider(
                     value = uiState.cursorConfig.sensitivityMultiplier,
                     onValueChange = onSensitivityChange,
@@ -175,74 +271,55 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .testTag("sensitivity_slider"),
                     colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.secondary,
-                        activeTrackColor = MaterialTheme.colorScheme.secondary,
-                        inactiveTrackColor = SlateOutline
+                        thumbColor = MaterialTheme.colorScheme.primary,
+                        activeTrackColor = MaterialTheme.colorScheme.primary
                     )
                 )
 
-                Text(
-                    text = stringResource(R.string.settings_sensitivity_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+                Spacer(modifier = Modifier.height(6.dp))
 
-        // Theme Information Card
-        item {
-            TmsoCard(modifier = Modifier.widthIn(max = 600.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Palette,
-                            contentDescription = null,
-                            tint = ElectricCyan,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_theme_section),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ElectricCyan
-                        )
-                    }
                     Text(
-                        text = stringResource(R.string.settings_theme_name),
-                        style = MaterialTheme.typography.labelLarge,
+                        text = stringResource(R.string.settings_smoothing_label),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    Text(
+                        text = stringResource(
+                            R.string.settings_smoothing_value,
+                            uiState.cursorConfig.smoothingPercent
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
+                Slider(
+                    value = uiState.cursorConfig.smoothingPercent.toFloat(),
+                    onValueChange = { onSmoothingChange(it.roundToInt()) },
+                    valueRange = CursorConfig.MIN_SMOOTHING_PERCENT.toFloat()..CursorConfig.MAX_SMOOTHING_PERCENT.toFloat(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("smoothing_slider"),
+                    colors = SliderDefaults.colors(
+                        thumbColor = MaterialTheme.colorScheme.primary,
+                        activeTrackColor = MaterialTheme.colorScheme.primary
+                    )
+                )
 
-                Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = stringResource(R.string.settings_theme_details),
+                    text = stringResource(R.string.settings_smoothing_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ThemeColorDot(color = ObsidianBlack, label = "#06090E")
-                    ThemeColorDot(color = ObsidianCard, label = "#101925")
-                    ThemeColorDot(color = ElectricCyan, label = "#00E5FF")
-                }
             }
         }
 
         // Privacy Information Card
         item {
-            TmsoCard(
-                modifier = Modifier.widthIn(max = 600.dp),
-                highlighted = true
-            ) {
+            TmsoCard(modifier = Modifier.widthIn(max = 600.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -250,13 +327,13 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Filled.Shield,
                         contentDescription = null,
-                        tint = StatusEmerald,
+                        tint = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = stringResource(R.string.settings_privacy_section),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = StatusEmerald
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -270,30 +347,86 @@ fun SettingsScreen(
                 }
             }
         }
+
+        // About TMSO Card
+        item {
+            TmsoCard(
+                modifier = Modifier.widthIn(max = 600.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainer
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_about_section),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.settings_about_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun ThemeColorDot(
-    color: Color,
-    label: String
+private fun SelectablePillOption(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    Surface(
+        onClick = onClick,
+        modifier = modifier.minimumInteractiveComponentSize(),
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 0.75.dp,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outline
+            }
+        )
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(16.dp)
-                .clip(CircleShape)
-                .background(color)
-                .border(1.dp, SlateOutline, CircleShape)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.size(6.dp))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
@@ -306,7 +439,7 @@ private fun PrivacyBullet(text: String) {
         Text(
             text = "•",
             style = MaterialTheme.typography.bodyMedium,
-            color = ElectricCyan
+            color = MaterialTheme.colorScheme.primary
         )
         Text(
             text = text,

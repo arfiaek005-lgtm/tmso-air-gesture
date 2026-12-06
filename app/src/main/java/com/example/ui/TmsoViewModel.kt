@@ -4,15 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.accessibility.AccessibilityStatusHelper
-import com.example.camera.CameraSessionContract
-import com.example.camera.V01CameraSessionStub
+import com.example.cursor.CursorCoordinateMapper
 import com.example.data.AirMouseStatus
+import com.example.data.AppLanguage
+import com.example.data.AppThemeMode
 import com.example.data.CameraPermissionStatus
+import com.example.data.CameraTrackingState
+import com.example.data.HandTrackingFrame
+import com.example.data.NormalizedPoint
 import com.example.data.TmsoSettingsRepository
 import com.example.data.TmsoUiState
 import com.example.gestures.GestureCatalog
-import com.example.tracking.HandTrackingEngine
-import com.example.tracking.V01HandTrackingPlaceholder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,31 +22,27 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class TmsoViewModel(
-    private val settingsRepository: TmsoSettingsRepository,
-    private val trackingEngine: HandTrackingEngine = V01HandTrackingPlaceholder(),
-    private val cameraSessionContract: CameraSessionContract = V01CameraSessionStub()
+    private val settingsRepository: TmsoSettingsRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         TmsoUiState(
             accessibilityStatus = AccessibilityStatusHelper.getStatus(),
-            trackingStatusLabel = trackingEngine.statusSummary(isAirMouseArmed = false),
-            plannedGestures = GestureCatalog.getPlannedMappings()
+            plannedGestures = GestureCatalog.getMappings()
         )
     )
     val uiState: StateFlow<TmsoUiState> = _uiState.asStateFlow()
 
-    val cameraSessionDescription: String
-        get() = cameraSessionContract.describeSessionState()
-
-    val accessibilityReason: String
-        get() = AccessibilityStatusHelper.getFutureRequirementReason()
-
     init {
         viewModelScope.launch {
-            settingsRepository.cursorConfig.collect { config ->
+            settingsRepository.userPreferences.collect { prefs ->
                 _uiState.update { current ->
-                    current.copy(cursorConfig = config)
+                    current.copy(
+                        cursorConfig = prefs.cursorConfig,
+                        language = prefs.language,
+                        themeMode = prefs.themeMode,
+                        showLandmarkOverlay = prefs.showLandmarkOverlay
+                    )
                 }
             }
         }
@@ -52,25 +50,35 @@ class TmsoViewModel(
 
     fun syncCameraPermissionStatus(status: CameraPermissionStatus) {
         _uiState.update { current ->
-            val updatedBanner = if (status == CameraPermissionStatus.GRANTED) {
+            val effectiveStatus = if (
+                status == CameraPermissionStatus.NOT_GRANTED &&
+                current.cameraPermissionStatus == CameraPermissionStatus.DENIED_AFTER_PROMPT
+            ) {
+                CameraPermissionStatus.DENIED_AFTER_PROMPT
+            } else {
+                status
+            }
+            val updatedBanner = if (effectiveStatus == CameraPermissionStatus.GRANTED) {
                 false
             } else {
                 current.showCameraRationaleBanner
             }
+            val updatedAirMouse = if (effectiveStatus != CameraPermissionStatus.GRANTED) {
+                AirMouseStatus.STANDBY
+            } else {
+                current.airMouseStatus
+            }
             current.copy(
-                cameraPermissionStatus = status,
+                cameraPermissionStatus = effectiveStatus,
+                airMouseStatus = updatedAirMouse,
                 showCameraRationaleBanner = updatedBanner
             )
         }
     }
 
-    /**
-     * Called when the user explicitly taps the Start/Stop button on the Home Dashboard.
-     * Camera permission is only requested when starting while permission is not yet granted.
-     */
     fun onStartStopClicked(requestCameraPermission: () -> Unit) {
         val current = _uiState.value
-        if (current.airMouseStatus == AirMouseStatus.PREVIEW_ACTIVE) {
+        if (current.airMouseStatus == AirMouseStatus.ACTIVE_PREVIEW) {
             stopAirMouse()
             return
         }
@@ -87,8 +95,7 @@ class TmsoViewModel(
             _uiState.update { current ->
                 current.copy(
                     cameraPermissionStatus = CameraPermissionStatus.GRANTED,
-                    airMouseStatus = AirMouseStatus.PREVIEW_ACTIVE,
-                    trackingStatusLabel = trackingEngine.statusSummary(isAirMouseArmed = true),
+                    airMouseStatus = AirMouseStatus.ACTIVE_PREVIEW,
                     showCameraRationaleBanner = false
                 )
             }
@@ -97,11 +104,47 @@ class TmsoViewModel(
                 current.copy(
                     cameraPermissionStatus = CameraPermissionStatus.DENIED_AFTER_PROMPT,
                     airMouseStatus = AirMouseStatus.STANDBY,
-                    trackingStatusLabel = trackingEngine.statusSummary(isAirMouseArmed = false),
+                    cameraTrackingState = CameraTrackingState.Paused,
+                    handFrame = HandTrackingFrame(),
                     showCameraRationaleBanner = true
                 )
             }
         }
+    }
+
+    fun onCameraTrackingStateChanged(trackingState: CameraTrackingState) {
+        _uiState.update { current ->
+            if (trackingState is CameraTrackingState.Paused) {
+                current.copy(
+                    cameraTrackingState = trackingState,
+                    handFrame = HandTrackingFrame()
+                )
+            } else {
+                current.copy(cameraTrackingState = trackingState)
+            }
+        }
+    }
+
+    fun onHandFrameProcessed(frame: HandTrackingFrame) {
+        _uiState.update { current ->
+            val updatedCursor = if (frame.handDetected && frame.indexFingertip != null) {
+                CursorCoordinateMapper.mapAndSmooth(
+                    fingertip = frame.indexFingertip,
+                    previousCursor = current.cursorPosition,
+                    config = current.cursorConfig
+                )
+            } else {
+                current.cursorPosition
+            }
+            current.copy(
+                handFrame = frame,
+                cursorPosition = updatedCursor
+            )
+        }
+    }
+
+    fun resetCursorToCenter() {
+        _uiState.update { it.copy(cursorPosition = NormalizedPoint(0.5f, 0.5f)) }
     }
 
     fun dismissCameraRationaleBanner() {
@@ -120,11 +163,34 @@ class TmsoViewModel(
         }
     }
 
+    fun updateSmoothingPercent(smoothingPercent: Int) {
+        viewModelScope.launch {
+            settingsRepository.updateSmoothingPercent(smoothingPercent)
+        }
+    }
+
+    fun updateLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            settingsRepository.updateLanguage(language)
+        }
+    }
+
+    fun updateThemeMode(themeMode: AppThemeMode) {
+        viewModelScope.launch {
+            settingsRepository.updateThemeMode(themeMode)
+        }
+    }
+
+    fun updateShowLandmarkOverlay(show: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateShowLandmarkOverlay(show)
+        }
+    }
+
     private fun activatePreview() {
         _uiState.update { current ->
             current.copy(
-                airMouseStatus = AirMouseStatus.PREVIEW_ACTIVE,
-                trackingStatusLabel = trackingEngine.statusSummary(isAirMouseArmed = true),
+                airMouseStatus = AirMouseStatus.ACTIVE_PREVIEW,
                 showCameraRationaleBanner = false
             )
         }
@@ -134,7 +200,8 @@ class TmsoViewModel(
         _uiState.update { current ->
             current.copy(
                 airMouseStatus = AirMouseStatus.STANDBY,
-                trackingStatusLabel = trackingEngine.statusSummary(isAirMouseArmed = false)
+                cameraTrackingState = CameraTrackingState.Paused,
+                handFrame = HandTrackingFrame()
             )
         }
     }

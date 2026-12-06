@@ -1,75 +1,135 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TMSO</string>
-    <string name="app_subtitle">Touchless Motion System Operations</string>
-    <string name="version_badge">V0.1 FOUNDATION</string>
+    <string name="app_subtitle">Touchless Air Gesture</string>
+    <string name="version_badge">V0.2 Preview</string>
 
     <!-- Navigation -->
-    <string name="nav_home">Dashboard</string>
+    <string name="nav_home">Home</string>
     <string name="nav_air_mouse">Air Mouse</string>
     <string name="nav_gestures">Gestures</string>
     <string name="nav_settings">Settings</string>
 
     <!-- Home Dashboard -->
-    <string name="home_air_mouse_title">Air Mouse Engine</string>
-    <string name="home_status_standby">STANDBY</string>
-    <string name="home_status_preview_active">PREVIEW ACTIVE (V0.1)</string>
-    <string name="home_status_standby_desc">System idle. Camera and gesture pipelines are off.</string>
-    <string name="home_status_preview_desc">V0.1 preview armed. Open Air Mouse to inspect cursor preview. Real tracking arrives in V0.2+.</string>
-    <string name="home_action_start">START AIR MOUSE</string>
-    <string name="home_action_stop">STOP AIR MOUSE</string>
-    <string name="home_action_open_air_mouse">Open Air Mouse Preview</string>
-    <string name="home_action_quick_settings">Settings &amp; Cursor Calibration</string>
-    <string name="home_action_quick_settings_sub">Adjust cursor size, sensitivity preview &amp; privacy info</string>
+    <string name="home_hero_eyebrow">Precision Touchless Control</string>
+    <string name="home_air_mouse_title">Air Mouse</string>
+    <string name="home_status_ready">Standby</string>
+    <string name="home_status_active">Active Preview</string>
+    <string name="home_status_standby_desc">Camera and hand tracking are paused. Tap Start when you are ready to preview fingertip tracking.</string>
+    <string name="home_status_active_desc">On-device hand tracking preview is active inside Air Mouse. System-wide touch control will arrive in a future release.</string>
+    <string name="home_action_start">Start Air Mouse</string>
+    <string name="home_action_stop">Stop Air Mouse</string>
+    <string name="home_action_open_air_mouse">Open Air Mouse View</string>
+    <string name="home_action_quick_settings">Appearance, Language &amp; Cursor</string>
+    <string name="home_action_quick_settings_sub">Customize theme, Arabic or English, sensitivity &amp; smoothing</string>
 
     <!-- Permissions -->
-    <string name="perm_section_title">SYSTEM PERMISSIONS &amp; READINESS</string>
+    <string name="perm_section_title">Permissions &amp; Readiness</string>
     <string name="perm_camera_title">Camera Access</string>
-    <string name="perm_camera_granted">GRANTED</string>
-    <string name="perm_camera_required">NOT GRANTED</string>
-    <string name="perm_camera_desc_granted">Authorized for future on-device hand tracking. Camera remains off in V0.1.</string>
-    <string name="perm_camera_desc_denied">Requested only when you tap Start. Never runs in the background or uploads frames.</string>
-    <string name="perm_camera_denied_banner">Camera permission was declined. TMSO V0.1 still lets you inspect the Air Mouse preview, and you can grant camera access anytime before V0.2 tracking launches.</string>
+    <string name="perm_camera_granted">Granted</string>
+    <string name="perm_camera_required">Needed on Start</string>
+    <string name="perm_camera_declined">Declined</string>
+    <string name="perm_camera_desc_granted">Front camera is authorized for local, on-device hand landmark detection. No frames are uploaded or saved.</string>
+    <string name="perm_camera_desc_denied">Requested only when you explicitly start Air Mouse. Processing stays 100% on your device.</string>
+    <string name="perm_camera_denied_banner">Camera permission is required to run live hand tracking. You can grant permission when starting again or open App Settings.</string>
+    <string name="perm_open_app_settings">Open App Settings</string>
+    <string name="perm_dismiss">Dismiss</string>
 
-    <string name="perm_accessibility_title">Accessibility Service</string>
-    <string name="perm_accessibility_status">PLANNED FOR V0.3</string>
-    <string name="perm_accessibility_desc">Not enabled automatically in V0.1. In a future release, Android Accessibility permission will be requested strictly with your consent so TMSO can dispatch touchless taps, drags, and scroll gestures across system apps.</string>
-    <string name="perm_accessibility_why_title">Why Accessibility will be needed later</string>
-    <string name="perm_accessibility_why_body">Android restricts apps from injecting synthetic touch events into other apps without an explicit AccessibilityService opt-in. TMSO V0.1 keeps this disabled and does not register any background input service.</string>
+    <string name="perm_accessibility_title">System Touch Control</string>
+    <string name="perm_accessibility_status">Planned Future Step</string>
+    <string name="perm_accessibility_desc">Not enabled automatically. In a future version, Android Accessibility permission will allow your fingertip cursor to tap and scroll across other apps.</string>
+    <string name="perm_accessibility_why_title">Why this will be needed later</string>
+    <string name="perm_accessibility_why_body">Android protects other apps from synthetic touches unless you explicitly enable an Accessibility Service. V0.2 keeps cursor tracking strictly inside the Air Mouse preview.</string>
 
     <!-- Air Mouse Screen -->
-    <string name="air_mouse_header">AIR MOUSE CONSOLE</string>
-    <string name="air_mouse_camera_placeholder_title">Camera Preview Placeholder</string>
-    <string name="air_mouse_camera_placeholder_sub">Live front-camera feed is disabled in V0.1. No frames are captured or processed.</string>
-    <string name="air_mouse_tracking_title">Hand Tracking Status</string>
-    <string name="air_mouse_tracking_badge">STANDBY • V0.1</string>
-    <string name="air_mouse_tracking_desc">Fingertip landmark detection is not active yet. Real-time index fingertip tracking will be implemented in a later version.</string>
-    <string name="air_mouse_cursor_title">Glowing Cursor Preview</string>
-    <string name="air_mouse_cursor_sub">Configured diameter: %1$d dp • Sensitivity preview: %2$.1fx</string>
-    <string name="air_mouse_notice_title">V0.1 Development Milestone</string>
-    <string name="air_mouse_notice_body">This screen previews the TMSO Air Mouse HUD and cursor optics only. Camera-based hand tracking and touchless OS cursor control will be introduced in future versions.</string>
+    <string name="air_mouse_title">Air Mouse Preview</string>
+    <string name="air_mouse_subtitle">Local index fingertip tracking &amp; cursor calibration</string>
+    <string name="air_mouse_camera_paused_title">Camera Preview Paused</string>
+    <string name="air_mouse_camera_paused_desc">Start Air Mouse to activate the front camera and detect your hand locally on this device.</string>
+    <string name="air_mouse_camera_permission_needed_title">Camera Permission Required</string>
+    <string name="air_mouse_camera_permission_needed_desc">Grant camera access to view the live front-camera preview and 21-point hand landmark overlay.</string>
+    <string name="air_mouse_camera_error_title">Camera Unavailable</string>
+    <string name="air_mouse_camera_error_desc">Front camera could not be initialized on this device (%1$s).</string>
+    <string name="air_mouse_initializing">Starting front camera &amp; hand detector…</string>
+    <string name="air_mouse_hand_detected">Hand Detected</string>
+    <string name="air_mouse_no_hand">No Hand Detected</string>
+    <string name="air_mouse_no_hand_hint">Hold one hand clearly in view of the front camera with good lighting.</string>
+    <string name="air_mouse_pinch_detected">Pinch Detected</string>
+    <string name="air_mouse_landmarks_label">21 Hand Landmarks</string>
+    <string name="air_mouse_cursor_arena_title">Interactive Cursor Preview</string>
+    <string name="air_mouse_cursor_arena_sub">Moves in real time with your index fingertip (in-app preview only)</string>
+    <string name="air_mouse_scope_notice">In-app V0.2 preview: your fingertip controls this cursor locally inside TMSO. System-wide Android control is planned for a future version.</string>
+    <string name="air_mouse_toggle_overlay">Landmark Overlay</string>
+    <string name="air_mouse_quick_calibration">Quick Calibration</string>
+    <string name="air_mouse_recenter_cursor">Reset Cursor</string>
 
     <!-- Gesture Studio -->
-    <string name="gestures_header">GESTURE STUDIO</string>
-    <string name="gestures_banner_title">Planned Gesture Mappings (V0.1)</string>
-    <string name="gestures_banner_body">Gesture recognition is unavailable in V0.1 and is not simulated. Below is the planned touchless vocabulary for upcoming releases.</string>
-    <string name="gesture_badge_coming_soon">COMING SOON</string>
-    <string name="gesture_badge_unavailable">UNAVAILABLE IN V0.1</string>
+    <string name="gestures_title">Gestures</string>
+    <string name="gestures_subtitle">Modular touchless gesture roadmap &amp; live preview capability</string>
+    <string name="gestures_banner_title">Honest Gesture Status</string>
+    <string name="gestures_banner_body">Only gestures with real landmark detection are marked active for in-app preview. All system-wide actions remain planned for future versions.</string>
+    <string name="gestures_section_in_app">In-App Preview Detection</string>
+    <string name="gestures_section_planned">Planned Gestures</string>
+    <string name="gesture_badge_in_app">In-App Preview</string>
+    <string name="gesture_badge_planned">Planned</string>
+
+    <string name="gesture_index_move_name">Index Fingertip Pointer</string>
+    <string name="gesture_index_move_trigger">Point index finger toward the front camera</string>
+    <string name="gesture_index_move_action">Moves the Air Mouse cursor smoothly inside the preview pad</string>
+
+    <string name="gesture_pinch_click_name">Pinch to Click</string>
+    <string name="gesture_pinch_click_trigger">Bring thumb tip and index fingertip together</string>
+    <string name="gesture_pinch_click_action">Detected live in Air Mouse preview; system tap dispatch is planned</string>
+
+    <string name="gesture_pinch_drag_name">Pinch and Hold to Drag</string>
+    <string name="gesture_pinch_drag_trigger">Hold pinch while moving your hand across the frame</string>
+    <string name="gesture_pinch_drag_action">Drag sliders, cards, and UI items across the screen</string>
+
+    <string name="gesture_scroll_name">Vertical &amp; Horizontal Scroll</string>
+    <string name="gesture_scroll_trigger">Glide two fingers smoothly up, down, or sideways</string>
+    <string name="gesture_scroll_action">Scroll feeds, articles, and lists without touching the screen</string>
+
+    <string name="gesture_flick_back_name">Two-Finger Flick Back</string>
+    <string name="gesture_flick_back_trigger">Quick outward flick using index and middle fingers</string>
+    <string name="gesture_flick_back_action">Navigate back to the previous screen</string>
+
+    <string name="gesture_palm_pause_name">Open Palm Pause</string>
+    <string name="gesture_palm_pause_trigger">Hold an open palm facing the camera briefly</string>
+    <string name="gesture_palm_pause_action">Temporarily pause cursor movement without ending your session</string>
+
+    <string name="gesture_dwell_click_name">Dwell Auto-Click</string>
+    <string name="gesture_dwell_click_trigger">Keep the cursor steady over an element for a moment</string>
+    <string name="gesture_dwell_click_action">Hands-free automatic selection for effortless accessibility</string>
 
     <!-- Settings -->
-    <string name="settings_header">SETTINGS &amp; PRIVACY</string>
-    <string name="settings_cursor_section">CURSOR OPTICS</string>
-    <string name="settings_cursor_size_label">Cursor Diameter</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Language, appearance, cursor calibration &amp; privacy</string>
+
+    <string name="settings_language_section">Language</string>
+    <string name="settings_language_desc">Choose your preferred interface language. Layout direction adapts automatically.</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_arabic">العربية</string>
+
+    <string name="settings_theme_section">Appearance</string>
+    <string name="settings_theme_desc">Samurai Elegance pairs warm ivory and deep charcoal with crimson precision.</string>
+    <string name="settings_theme_light">Light Ivory</string>
+    <string name="settings_theme_dark">Dark Charcoal</string>
+
+    <string name="settings_cursor_section">Cursor &amp; Tracking Calibration</string>
+    <string name="settings_cursor_size_label">Cursor Size</string>
     <string name="settings_cursor_size_value">%1$d dp</string>
-    <string name="settings_sensitivity_label">Tracking Sensitivity (Placeholder)</string>
-    <string name="settings_sensitivity_value">%1$.1fx • Applied in V0.2+</string>
-    <string name="settings_sensitivity_note">Saved locally as a preference for when fingertip tracking launches. Does not control live motion in V0.1.</string>
-    <string name="settings_theme_section">THEME INFORMATION</string>
-    <string name="settings_theme_name">Dark Tech Cyan</string>
-    <string name="settings_theme_details">Near-black obsidian surface (#06090E) paired with high-contrast cyan (#00E5FF) optics, Space Grotesk display typography, and JetBrains Mono telemetry.</string>
-    <string name="settings_privacy_section">PRIVACY ARCHITECTURE</string>
-    <string name="settings_privacy_point_1">Zero cloud processing — TMSO requires no account, no subscription, and no network permission.</string>
-    <string name="settings_privacy_point_2">No frame uploads — Camera frames will never leave your device in any version.</string>
-    <string name="settings_privacy_point_3">Explicit consent — Camera permission is requested only on Start, with no background camera capture.</string>
-    <string name="settings_privacy_point_4">No auto-accessibility — System touch injection remains inactive until you opt in during a future release.</string>
+    <string name="settings_sensitivity_label">Movement Sensitivity</string>
+    <string name="settings_sensitivity_value">%1$.1fx</string>
+    <string name="settings_smoothing_label">Jitter Smoothing</string>
+    <string name="settings_smoothing_value">%1$d%%</string>
+    <string name="settings_smoothing_hint">Higher smoothing reduces hand jitter while keeping cursor motion poised.</string>
+
+    <string name="settings_privacy_section">Privacy &amp; On-Device Processing</string>
+    <string name="settings_privacy_point_1">100% on-device detection — hand landmarks are computed locally with MediaPipe.</string>
+    <string name="settings_privacy_point_2">Zero uploads — camera frames never leave your phone or touch external servers.</string>
+    <string name="settings_privacy_point_3">No background camera — capture runs only while Air Mouse preview is active.</string>
+    <string name="settings_privacy_point_4">No silent permissions — camera and future accessibility access require your explicit choice.</string>
+
+    <string name="settings_about_section">About TMSO</string>
+    <string name="settings_about_body">Version 0.2 Preview — Samurai Elegance Edition. Crafted for calm, accurate, privacy-first touchless interaction.</string>
 </resources>

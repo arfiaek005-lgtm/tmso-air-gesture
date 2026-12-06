@@ -1,6 +1,6 @@
 {
   "name": "TMSO",
-  "description": "Touchless Motion System Operations — privacy-first camera-based hand gesture control foundation (V0.1).",
+  "description": "TMSO Air Gesture (V0.2 Preview — Samurai Elegance Edition): privacy-first, on-device hand tracking and touchless cursor preview with Arabic and English support.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

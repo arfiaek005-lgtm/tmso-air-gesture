@@ -28,26 +28,31 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.data.AppLanguage
+import com.example.data.AppThemeMode
+import com.example.data.CameraTrackingState
+import com.example.data.HandTrackingFrame
 import com.example.data.TmsoUiState
 import com.example.ui.screens.AirMouseScreen
 import com.example.ui.screens.GestureStudioScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.SettingsScreen
-import com.example.ui.theme.CyanContainer
-import com.example.ui.theme.ElectricCyan
-import com.example.ui.theme.ObsidianBlack
-import com.example.ui.theme.ObsidianSurface
-import com.example.ui.theme.TextSecondary
 
 @Composable
 fun TmsoAppScaffold(
     uiState: TmsoUiState,
-    cameraSessionDescription: String,
-    accessibilityReason: String,
     onStartStopClick: () -> Unit,
+    onOpenAppSettingsClick: () -> Unit,
     onDismissCameraRationale: () -> Unit,
+    onCameraTrackingStateChanged: (CameraTrackingState) -> Unit,
+    onHandFrameProcessed: (HandTrackingFrame) -> Unit,
+    onToggleLandmarkOverlay: (Boolean) -> Unit,
+    onResetCursorClick: () -> Unit,
+    onLanguageSelected: (AppLanguage) -> Unit,
+    onThemeModeSelected: (AppThemeMode) -> Unit,
     onCursorDiameterChange: (Int) -> Unit,
     onSensitivityChange: (Float) -> Unit,
+    onSmoothingChange: (Int) -> Unit,
     navController: NavHostController = rememberNavController()
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -68,12 +73,12 @@ fun TmsoAppScaffold(
 
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            containerColor = ObsidianBlack,
+            containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 if (!useNavigationRail) {
                     NavigationBar(
-                        containerColor = ObsidianSurface,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         tonalElevation = 0.dp
                     ) {
                         TmsoDestination.bottomNavDestinations.forEach { destination ->
@@ -99,11 +104,11 @@ fun TmsoAppScaffold(
                                 },
                                 modifier = Modifier.testTag(destination.testTag),
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = ElectricCyan,
-                                    selectedTextColor = ElectricCyan,
-                                    indicatorColor = CyanContainer,
-                                    unselectedIconColor = TextSecondary,
-                                    unselectedTextColor = TextSecondary
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -118,7 +123,7 @@ fun TmsoAppScaffold(
             ) {
                 if (useNavigationRail) {
                     NavigationRail(
-                        containerColor = ObsidianSurface
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
                     ) {
                         TmsoDestination.bottomNavDestinations.forEach { destination ->
                             val selected = currentRoute == destination.route
@@ -143,11 +148,11 @@ fun TmsoAppScaffold(
                                 },
                                 modifier = Modifier.testTag(destination.testTag),
                                 colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = ElectricCyan,
-                                    selectedTextColor = ElectricCyan,
-                                    indicatorColor = CyanContainer,
-                                    unselectedIconColor = TextSecondary,
-                                    unselectedTextColor = TextSecondary
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -162,17 +167,24 @@ fun TmsoAppScaffold(
                     composable(TmsoDestination.ROUTE_HOME) {
                         HomeDashboardScreen(
                             uiState = uiState,
-                            accessibilityReason = accessibilityReason,
                             onStartStopClick = onStartStopClick,
                             onOpenAirMouseClick = { navigateTo(TmsoDestination.ROUTE_AIR_MOUSE) },
                             onOpenSettingsClick = { navigateTo(TmsoDestination.ROUTE_SETTINGS) },
+                            onOpenAppSettingsClick = onOpenAppSettingsClick,
                             onDismissCameraRationale = onDismissCameraRationale
                         )
                     }
                     composable(TmsoDestination.ROUTE_AIR_MOUSE) {
                         AirMouseScreen(
                             uiState = uiState,
-                            cameraSessionDescription = cameraSessionDescription
+                            onStartStopClick = onStartStopClick,
+                            onOpenAppSettingsClick = onOpenAppSettingsClick,
+                            onCameraTrackingStateChanged = onCameraTrackingStateChanged,
+                            onHandFrameProcessed = onHandFrameProcessed,
+                            onToggleLandmarkOverlay = onToggleLandmarkOverlay,
+                            onSensitivityChange = onSensitivityChange,
+                            onSmoothingChange = onSmoothingChange,
+                            onResetCursorClick = onResetCursorClick
                         )
                     }
                     composable(TmsoDestination.ROUTE_GESTURE_STUDIO) {
@@ -183,8 +195,11 @@ fun TmsoAppScaffold(
                     composable(TmsoDestination.ROUTE_SETTINGS) {
                         SettingsScreen(
                             uiState = uiState,
+                            onLanguageSelected = onLanguageSelected,
+                            onThemeModeSelected = onThemeModeSelected,
                             onCursorDiameterChange = onCursorDiameterChange,
-                            onSensitivityChange = onSensitivityChange
+                            onSensitivityChange = onSensitivityChange,
+                            onSmoothingChange = onSmoothingChange
                         )
                     }
                 }

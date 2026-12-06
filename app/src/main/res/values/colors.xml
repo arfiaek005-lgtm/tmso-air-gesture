@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="tmso_obsidian">#FF06090E</color>
-    <color name="tmso_cyan">#FF00E5FF</color>
+    <color name="tmso_ivory">#FFF5F5F2</color>
+    <color name="tmso_charcoal">#FF171717</color>
+    <color name="tmso_samurai_red">#FFA51F2B</color>
 </resources>

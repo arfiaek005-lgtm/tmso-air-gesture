@@ -1,7 +1,7 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,25 +16,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.CyanContainer
-import com.example.ui.theme.ElectricCyan
-import com.example.ui.theme.ObsidianCardElevated
-import com.example.ui.theme.StatusAmber
-import com.example.ui.theme.StatusAmberBg
-import com.example.ui.theme.StatusCoral
-import com.example.ui.theme.StatusCoralBg
-import com.example.ui.theme.StatusEmerald
-import com.example.ui.theme.StatusEmeraldBg
-import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.JadeSuccess
+import com.example.ui.theme.JadeSuccessBgDark
+import com.example.ui.theme.JadeSuccessBgLight
+import com.example.ui.theme.OchreWarning
+import com.example.ui.theme.OchreWarningBgDark
+import com.example.ui.theme.OchreWarningBgLight
 
 enum class StatusTone {
-    CYAN,
-    EMERALD,
-    AMBER,
-    CORAL,
-    MUTED
+    ACCENT,
+    SUCCESS,
+    WARNING,
+    NEUTRAL
 }
 
 @Composable
@@ -44,37 +39,37 @@ fun StatusChip(
     modifier: Modifier = Modifier,
     showDot: Boolean = true
 ) {
-    val (bgColor, accentColor) = when (tone) {
-        StatusTone.CYAN -> CyanContainer to ElectricCyan
-        StatusTone.EMERALD -> StatusEmeraldBg to StatusEmerald
-        StatusTone.AMBER -> StatusAmberBg to StatusAmber
-        StatusTone.CORAL -> StatusCoralBg to StatusCoral
-        StatusTone.MUTED -> ObsidianCardElevated to TextSecondary
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+    val (bgColor, textColor) = when (tone) {
+        StatusTone.ACCENT -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        StatusTone.SUCCESS -> (if (isDark) JadeSuccessBgDark else JadeSuccessBgLight) to JadeSuccess
+        StatusTone.WARNING -> (if (isDark) OchreWarningBgDark else OchreWarningBgLight) to OchreWarning
+        StatusTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
-        color = bgColor,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f))
+        color = bgColor
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (showDot) {
                 Box(
                     modifier = Modifier
-                        .size(7.dp)
+                        .size(6.dp)
                         .clip(CircleShape)
-                        .background(accentColor)
+                        .background(textColor)
                 )
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = accentColor
+                style = MaterialTheme.typography.labelMedium,
+                color = textColor
             )
         }
     }

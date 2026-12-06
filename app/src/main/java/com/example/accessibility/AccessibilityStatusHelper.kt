@@ -4,17 +4,9 @@ import com.example.data.AccessibilityStatus
 
 /**
  * Reports accessibility readiness for TMSO.
- * V0.1 does not register or auto-enable an AccessibilityService.
+ * V0.2 does not register or auto-enable an AccessibilityService; cursor preview operates strictly in-app.
  */
 object AccessibilityStatusHelper {
 
-    fun getStatus(): AccessibilityStatus {
-        return AccessibilityStatus.NOT_CONFIGURED_V01
-    }
-
-    fun getFutureRequirementReason(): String {
-        return "Android restricts apps from performing taps, drags, or back gestures inside other apps " +
-            "without an explicit AccessibilityService opt-in. TMSO V0.1 does not register or auto-enable " +
-            "any accessibility service."
-    }
+    fun getStatus(): AccessibilityStatus = AccessibilityStatus.NOT_CONFIGURED_V02
 }

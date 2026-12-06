@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Gesture
-import androidx.compose.material.icons.filled.LockClock
+import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.Pinch
 import androidx.compose.material.icons.filled.Swipe
@@ -39,41 +39,39 @@ import com.example.data.GestureMapping
 import com.example.ui.components.StatusChip
 import com.example.ui.components.StatusTone
 import com.example.ui.components.TmsoCard
-import com.example.ui.theme.CyanContainer
-import com.example.ui.theme.ElectricCyan
-import com.example.ui.theme.ObsidianCardElevated
-import com.example.ui.theme.SlateOutline
-import com.example.ui.theme.TextSecondary
 
 @Composable
 fun GestureStudioScreen(
     gestures: List<GestureMapping>,
     modifier: Modifier = Modifier
 ) {
+    val inAppGestures = gestures.filter { it.availability == GestureAvailability.IN_APP_PREVIEW }
+    val plannedGestures = gestures.filter { it.availability == GestureAvailability.PLANNED }
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .testTag("gesture_studio_screen"),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         item {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 600.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .widthIn(max = 600.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.gestures_header),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = ElectricCyan
+                    text = stringResource(R.string.gestures_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
-                StatusChip(
-                    label = stringResource(R.string.gesture_badge_unavailable),
-                    tone = StatusTone.MUTED
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.gestures_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -81,8 +79,7 @@ fun GestureStudioScreen(
         item {
             TmsoCard(
                 modifier = Modifier.widthIn(max = 600.dp),
-                containerColor = CyanContainer.copy(alpha = 0.30f),
-                highlighted = true
+                containerColor = MaterialTheme.colorScheme.surfaceContainer
             ) {
                 Text(
                     text = stringResource(R.string.gestures_banner_title),
@@ -98,14 +95,46 @@ fun GestureStudioScreen(
             }
         }
 
-        items(
-            items = gestures,
-            key = { it.id }
-        ) { gesture ->
-            GestureMappingCard(
-                gesture = gesture,
-                modifier = Modifier.widthIn(max = 600.dp)
-            )
+        if (inAppGestures.isNotEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.gestures_section_in_app),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 600.dp)
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                )
+            }
+
+            items(items = inAppGestures, key = { it.id }) { gesture ->
+                GestureMappingCard(
+                    gesture = gesture,
+                    modifier = Modifier.widthIn(max = 600.dp)
+                )
+            }
+        }
+
+        if (plannedGestures.isNotEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.gestures_section_planned),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 600.dp)
+                        .padding(start = 4.dp, end = 4.dp, top = 6.dp)
+                )
+            }
+
+            items(items = plannedGestures, key = { it.id }) { gesture ->
+                GestureMappingCard(
+                    gesture = gesture,
+                    modifier = Modifier.widthIn(max = 600.dp)
+                )
+            }
         }
     }
 }
@@ -115,22 +144,19 @@ private fun GestureMappingCard(
     gesture: GestureMapping,
     modifier: Modifier = Modifier
 ) {
+    val isInApp = gesture.availability == GestureAvailability.IN_APP_PREVIEW
     val icon = when (gesture.id) {
-        "gesture_index_point" -> Icons.Filled.TouchApp
-        "gesture_pinch_tap" -> Icons.Filled.Pinch
-        "gesture_pinch_hold_drag" -> Icons.Filled.Swipe
-        "gesture_two_finger_spread" -> Icons.Filled.Gesture
-        "gesture_open_palm_pause" -> Icons.Filled.PanTool
-        else -> Icons.Filled.LockClock
-    }
-
-    val badgeLabel = when (gesture.availability) {
-        GestureAvailability.COMING_SOON -> stringResource(R.string.gesture_badge_coming_soon)
-        GestureAvailability.UNAVAILABLE_IN_V01 -> stringResource(R.string.gesture_badge_unavailable)
+        "gesture_index_move" -> Icons.Filled.TouchApp
+        "gesture_pinch_click" -> Icons.Filled.Pinch
+        "gesture_pinch_drag", "gesture_scroll" -> Icons.Filled.Swipe
+        "gesture_flick_back" -> Icons.Filled.Gesture
+        "gesture_palm_pause" -> Icons.Filled.PanTool
+        else -> Icons.Filled.HourglassTop
     }
 
     TmsoCard(
-        modifier = modifier.testTag("gesture_card_${gesture.id}")
+        modifier = modifier.testTag("gesture_card_${gesture.id}"),
+        highlighted = isInApp
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -141,14 +167,23 @@ private fun GestureMappingCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(ObsidianCardElevated)
-                    .border(1.dp, SlateOutline, CircleShape),
+                    .background(
+                        if (isInApp) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        }
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
-                    contentDescription = gesture.name,
-                    tint = ElectricCyan.copy(alpha = 0.78f),
+                    contentDescription = stringResource(gesture.nameResId),
+                    tint = if (isInApp) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -160,14 +195,14 @@ private fun GestureMappingCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = gesture.name,
+                        text = stringResource(gesture.nameResId),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     StatusChip(
                         label = gesture.targetVersion,
-                        tone = StatusTone.CYAN,
+                        tone = StatusTone.NEUTRAL,
                         showDot = false
                     )
                 }
@@ -175,13 +210,13 @@ private fun GestureMappingCard(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Trigger: ${gesture.gestureTrigger}",
+                    text = stringResource(gesture.triggerResId),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Action: ${gesture.plannedAction}",
+                    text = stringResource(gesture.actionResId),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -189,8 +224,10 @@ private fun GestureMappingCard(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 StatusChip(
-                    label = badgeLabel,
-                    tone = StatusTone.MUTED
+                    label = stringResource(
+                        if (isInApp) R.string.gesture_badge_in_app else R.string.gesture_badge_planned
+                    ),
+                    tone = if (isInApp) StatusTone.SUCCESS else StatusTone.NEUTRAL
                 )
             }
         }
