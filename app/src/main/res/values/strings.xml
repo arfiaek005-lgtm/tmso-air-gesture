@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TMSO</string>
+    <string name="app_subtitle">Touchless Motion System Operations</string>
+    <string name="version_badge">V0.1 FOUNDATION</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Dashboard</string>
+    <string name="nav_air_mouse">Air Mouse</string>
+    <string name="nav_gestures">Gestures</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home Dashboard -->
+    <string name="home_air_mouse_title">Air Mouse Engine</string>
+    <string name="home_status_standby">STANDBY</string>
+    <string name="home_status_preview_active">PREVIEW ACTIVE (V0.1)</string>
+    <string name="home_status_standby_desc">System idle. Camera and gesture pipelines are off.</string>
+    <string name="home_status_preview_desc">V0.1 preview armed. Open Air Mouse to inspect cursor preview. Real tracking arrives in V0.2+.</string>
+    <string name="home_action_start">START AIR MOUSE</string>
+    <string name="home_action_stop">STOP AIR MOUSE</string>
+    <string name="home_action_open_air_mouse">Open Air Mouse Preview</string>
+    <string name="home_action_quick_settings">Settings &amp; Cursor Calibration</string>
+    <string name="home_action_quick_settings_sub">Adjust cursor size, sensitivity preview &amp; privacy info</string>
+
+    <!-- Permissions -->
+    <string name="perm_section_title">SYSTEM PERMISSIONS &amp; READINESS</string>
+    <string name="perm_camera_title">Camera Access</string>
+    <string name="perm_camera_granted">GRANTED</string>
+    <string name="perm_camera_required">NOT GRANTED</string>
+    <string name="perm_camera_desc_granted">Authorized for future on-device hand tracking. Camera remains off in V0.1.</string>
+    <string name="perm_camera_desc_denied">Requested only when you tap Start. Never runs in the background or uploads frames.</string>
+    <string name="perm_camera_denied_banner">Camera permission was declined. TMSO V0.1 still lets you inspect the Air Mouse preview, and you can grant camera access anytime before V0.2 tracking launches.</string>
+
+    <string name="perm_accessibility_title">Accessibility Service</string>
+    <string name="perm_accessibility_status">PLANNED FOR V0.3</string>
+    <string name="perm_accessibility_desc">Not enabled automatically in V0.1. In a future release, Android Accessibility permission will be requested strictly with your consent so TMSO can dispatch touchless taps, drags, and scroll gestures across system apps.</string>
+    <string name="perm_accessibility_why_title">Why Accessibility will be needed later</string>
+    <string name="perm_accessibility_why_body">Android restricts apps from injecting synthetic touch events into other apps without an explicit AccessibilityService opt-in. TMSO V0.1 keeps this disabled and does not register any background input service.</string>
+
+    <!-- Air Mouse Screen -->
+    <string name="air_mouse_header">AIR MOUSE CONSOLE</string>
+    <string name="air_mouse_camera_placeholder_title">Camera Preview Placeholder</string>
+    <string name="air_mouse_camera_placeholder_sub">Live front-camera feed is disabled in V0.1. No frames are captured or processed.</string>
+    <string name="air_mouse_tracking_title">Hand Tracking Status</string>
+    <string name="air_mouse_tracking_badge">STANDBY • V0.1</string>
+    <string name="air_mouse_tracking_desc">Fingertip landmark detection is not active yet. Real-time index fingertip tracking will be implemented in a later version.</string>
+    <string name="air_mouse_cursor_title">Glowing Cursor Preview</string>
+    <string name="air_mouse_cursor_sub">Configured diameter: %1$d dp • Sensitivity preview: %2$.1fx</string>
+    <string name="air_mouse_notice_title">V0.1 Development Milestone</string>
+    <string name="air_mouse_notice_body">This screen previews the TMSO Air Mouse HUD and cursor optics only. Camera-based hand tracking and touchless OS cursor control will be introduced in future versions.</string>
+
+    <!-- Gesture Studio -->
+    <string name="gestures_header">GESTURE STUDIO</string>
+    <string name="gestures_banner_title">Planned Gesture Mappings (V0.1)</string>
+    <string name="gestures_banner_body">Gesture recognition is unavailable in V0.1 and is not simulated. Below is the planned touchless vocabulary for upcoming releases.</string>
+    <string name="gesture_badge_coming_soon">COMING SOON</string>
+    <string name="gesture_badge_unavailable">UNAVAILABLE IN V0.1</string>
+
+    <!-- Settings -->
+    <string name="settings_header">SETTINGS &amp; PRIVACY</string>
+    <string name="settings_cursor_section">CURSOR OPTICS</string>
+    <string name="settings_cursor_size_label">Cursor Diameter</string>
+    <string name="settings_cursor_size_value">%1$d dp</string>
+    <string name="settings_sensitivity_label">Tracking Sensitivity (Placeholder)</string>
+    <string name="settings_sensitivity_value">%1$.1fx • Applied in V0.2+</string>
+    <string name="settings_sensitivity_note">Saved locally as a preference for when fingertip tracking launches. Does not control live motion in V0.1.</string>
+    <string name="settings_theme_section">THEME INFORMATION</string>
+    <string name="settings_theme_name">Dark Tech Cyan</string>
+    <string name="settings_theme_details">Near-black obsidian surface (#06090E) paired with high-contrast cyan (#00E5FF) optics, Space Grotesk display typography, and JetBrains Mono telemetry.</string>
+    <string name="settings_privacy_section">PRIVACY ARCHITECTURE</string>
+    <string name="settings_privacy_point_1">Zero cloud processing — TMSO requires no account, no subscription, and no network permission.</string>
+    <string name="settings_privacy_point_2">No frame uploads — Camera frames will never leave your device in any version.</string>
+    <string name="settings_privacy_point_3">Explicit consent — Camera permission is requested only on Start, with no background camera capture.</string>
+    <string name="settings_privacy_point_4">No auto-accessibility — System touch injection remains inactive until you opt in during a future release.</string>
+</resources>

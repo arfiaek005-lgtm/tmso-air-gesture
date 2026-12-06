@@ -1,0 +1,6 @@
+{
+  "name": "TMSO",
+  "description": "Touchless Motion System Operations — privacy-first camera-based hand gesture control foundation (V0.1).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
