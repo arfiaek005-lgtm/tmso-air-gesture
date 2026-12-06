@@ -1,3 +1,4 @@
+
 package com.example.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -23,8 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.ElectricCyan
-import com.example.ui.theme.TextTertiary
 
 @Composable
 fun GlowingOrbIndicator(
@@ -32,25 +31,38 @@ fun GlowingOrbIndicator(
     modifier: Modifier = Modifier,
     orbSize: Dp = 112.dp
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "tmso_orb_pulse")
+    val infiniteTransition = rememberInfiniteTransition(
+        label = "tmso_orb_pulse"
+    )
+
     val pulseProgress by infiniteTransition.animateFloat(
         initialValue = 0.88f,
         targetValue = 1.06f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isActive) 1500 else 2800, easing = FastOutSlowInEasing),
+            animation = tween(
+                durationMillis = if (isActive) 1500 else 2800,
+                easing = FastOutSlowInEasing
+            ),
             repeatMode = RepeatMode.Reverse
         ),
         label = "pulse_scale"
     )
 
-    val primaryColor = if (isActive) ElectricCyan else MaterialTheme.colorScheme.secondary
-    val glowAlpha = if (isActive) 0.42f else 0.14f
+    val primaryColor = if (isActive) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    val glowAlpha = if (isActive) 0.30f else 0.10f
 
     Box(
         modifier = modifier.size(orbSize),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.size(orbSize)) {
+        Canvas(
+            modifier = Modifier.size(orbSize)
+        ) {
             val center = this.center
             val maxRadius = size.minDimension / 2f
 
@@ -71,7 +83,9 @@ fun GlowingOrbIndicator(
 
             // Outer precision ring
             drawCircle(
-                color = primaryColor.copy(alpha = if (isActive) 0.65f else 0.25f),
+                color = primaryColor.copy(
+                    alpha = if (isActive) 0.65f else 0.25f
+                ),
                 radius = maxRadius * 0.78f,
                 center = center,
                 style = Stroke(width = 1.5.dp.toPx())
@@ -79,7 +93,9 @@ fun GlowingOrbIndicator(
 
             // Inner reticle ring
             drawCircle(
-                color = primaryColor.copy(alpha = if (isActive) 0.9f else 0.35f),
+                color = primaryColor.copy(
+                    alpha = if (isActive) 0.9f else 0.35f
+                ),
                 radius = maxRadius * 0.54f,
                 center = center,
                 style = Stroke(width = 2.dp.toPx())
@@ -87,16 +103,26 @@ fun GlowingOrbIndicator(
 
             // Core dot fill
             drawCircle(
-                color = primaryColor.copy(alpha = if (isActive) 0.22f else 0.08f),
+                color = primaryColor.copy(
+                    alpha = if (isActive) 0.16f else 0.06f
+                ),
                 radius = maxRadius * 0.52f,
                 center = center
             )
         }
 
         Icon(
-            imageVector = if (isActive) Icons.Filled.Adjust else Icons.Outlined.RadioButtonChecked,
-            contentDescription = if (isActive) "Air Mouse preview active" else "Air Mouse standby",
-            tint = if (isActive) ElectricCyan else TextTertiary,
+            imageVector = if (isActive) {
+                Icons.Filled.Adjust
+            } else {
+                Icons.Outlined.RadioButtonChecked
+            },
+            contentDescription = if (isActive) {
+                "Air Mouse preview active"
+            } else {
+                "Air Mouse standby"
+            },
+            tint = primaryColor,
             modifier = Modifier.size(28.dp)
         )
     }
