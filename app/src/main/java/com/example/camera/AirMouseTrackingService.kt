@@ -31,6 +31,7 @@ import com.example.data.CursorConfig
 import com.example.data.DataStoreTmsoSettingsRepository
 import com.example.data.HandTrackingFrame
 import com.example.data.LocaleHelper
+import com.example.data.SmartLikeTrigger
 import com.example.data.SystemCursorState
 import com.example.data.SystemTrackingState
 import com.example.gestures.ContextAwareGestureEngine
@@ -88,6 +89,9 @@ class AirMouseTrackingService : Service(), LifecycleOwner {
             settingsRepo.userPreferences.collect { prefs ->
                 currentCursorConfig = prefs.cursorConfig
                 currentGestureConfig = prefs.gestureConfig
+                val needsTwoHands = prefs.gestureConfig.likeConfig.enabled &&
+                    prefs.gestureConfig.likeConfig.trigger == SmartLikeTrigger.TWO_HAND_HEART
+                cameraHandTracker?.setTwoHandMode(needsTwoHands)
             }
         }
     }
@@ -183,6 +187,9 @@ class AirMouseTrackingService : Service(), LifecycleOwner {
             }
         )
         cameraHandTracker = tracker
+        val needsTwoHands = currentGestureConfig.likeConfig.enabled &&
+            currentGestureConfig.likeConfig.trigger == SmartLikeTrigger.TWO_HAND_HEART
+        tracker.setTwoHandMode(needsTwoHands)
         tracker.start(
             lifecycleOwner = this,
             previewView = null,
@@ -214,6 +221,7 @@ class AirMouseTrackingService : Service(), LifecycleOwner {
                 isPinching = result.isPinching,
                 isDragging = result.isDragging,
                 gestureMode = result.gestureMode,
+                gestureState = result.gestureState,
                 cursorDiameterDp = cursorCfg.diameterDp
             )
         )
@@ -222,6 +230,7 @@ class AirMouseTrackingService : Service(), LifecycleOwner {
         result.dragEvent?.let { AirMouseRuntimeBridge.emitDrag(it) }
         result.scrollEvent?.let { AirMouseRuntimeBridge.emitScroll(it) }
         result.likeRequest?.let { AirMouseRuntimeBridge.emitLike(it) }
+        result.systemGestureEvent?.let { AirMouseRuntimeBridge.emitSystemGesture(it) }
     }
 
     private fun stopTrackingAndSelf() {

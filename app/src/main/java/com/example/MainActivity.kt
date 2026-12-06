@@ -208,6 +208,7 @@ class MainActivity : ComponentActivity() {
                         onUpdateDraftPinchConfig = viewModel::updateDraftPinchConfig,
                         onUpdateDraftScrollConfig = viewModel::updateDraftScrollConfig,
                         onUpdateDraftLikeConfig = viewModel::updateDraftLikeConfig,
+                        onUpdateDraftSystemGesturesConfig = viewModel::updateDraftSystemGesturesConfig,
                         onUpdateDraftOtherAppAction = viewModel::updateDraftOtherAppLikeAction,
                         onUpdateDraftAppRule = viewModel::updateDraftAppRule,
                         onAddCustomAppRule = viewModel::addOrUpdateCustomAppRule,

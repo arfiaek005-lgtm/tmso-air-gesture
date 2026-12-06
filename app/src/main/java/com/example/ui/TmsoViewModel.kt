@@ -1,10 +1,9 @@
 package com.example.ui
 
-import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.cursor.CursorCoordinateMapper
+import com.example.cursor.AdaptiveCursorFilter
 import com.example.data.AccessibilityStatus
 import com.example.data.AirMouseRuntimeBridge
 import com.example.data.AirMouseStatus
@@ -22,6 +21,7 @@ import com.example.data.HandTrackingFrame
 import com.example.data.NormalizedPoint
 import com.example.data.SmartLikeConfig
 import com.example.data.SmartPinchConfig
+import com.example.data.SystemGesturesConfig
 import com.example.data.SystemTrackingState
 import com.example.data.TmsoSettingsRepository
 import com.example.data.TmsoUiState
@@ -45,6 +45,7 @@ class TmsoViewModel(
     val uiState: StateFlow<TmsoUiState> = _uiState.asStateFlow()
 
     private val testBenchEngine = ContextAwareGestureEngine()
+    private val diagnosticCursorFilter = AdaptiveCursorFilter()
 
     init {
         viewModelScope.launch {
@@ -318,7 +319,7 @@ class TmsoViewModel(
 
     fun onGestureTestFrameProcessed(
         frame: HandTrackingFrame,
-        timestampMs: Long = SystemClock.uptimeMillis()
+        timestampMs: Long = System.nanoTime() / 1_000_000L
     ) {
         val current = _uiState.value
         val result = testBenchEngine.processFrame(
@@ -393,17 +394,20 @@ class TmsoViewModel(
         }
     }
 
-    fun onHandFrameProcessed(frame: HandTrackingFrame) {
+    fun onHandFrameProcessed(
+        frame: HandTrackingFrame,
+        timestampMs: Long = System.nanoTime() / 1_000_000L
+    ) {
         _uiState.update { current ->
             val updatedCursor = if (frame.handDetected && frame.indexFingertip != null) {
-                CursorCoordinateMapper.mapAndSmooth(
+                diagnosticCursorFilter.update(
                     fingertip = frame.indexFingertip,
-                    previousCursor = current.cursorPosition,
+                    timestampMs = timestampMs,
                     config = current.cursorConfig,
                     alreadyMirrored = true
                 )
             } else {
-                current.cursorPosition
+                diagnosticCursorFilter.onTrackingLost(timestampMs)
             }
             current.copy(
                 handFrame = frame,
@@ -428,6 +432,12 @@ class TmsoViewModel(
     fun updateDraftLikeConfig(transform: (SmartLikeConfig) -> SmartLikeConfig) {
         updateDraftConfig { draft ->
             draft.copy(likeConfig = transform(draft.likeConfig).sanitized())
+        }
+    }
+
+    fun updateDraftSystemGesturesConfig(transform: (SystemGesturesConfig) -> SystemGesturesConfig) {
+        updateDraftConfig { draft ->
+            draft.copy(systemGesturesConfig = transform(draft.systemGesturesConfig))
         }
     }
 
@@ -524,6 +534,7 @@ class TmsoViewModel(
     }
 
     fun resetCursorToCenter() {
+        diagnosticCursorFilter.resetToCenter()
         _uiState.update { it.copy(cursorPosition = NormalizedPoint(0.5f, 0.5f)) }
     }
 

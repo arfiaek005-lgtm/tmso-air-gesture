@@ -48,6 +48,10 @@ internal object GestureConfigSerializer {
 
         val scrollObj = JSONObject().apply {
             put("enabled", clean.scrollConfig.enabled)
+            put("autoGlideEnabled", clean.scrollConfig.autoGlideEnabled)
+            put("horizontalEnabled", clean.scrollConfig.horizontalEnabled)
+            put("diagonalEnabled", clean.scrollConfig.diagonalEnabled)
+            put("returnSuppressionEnabled", clean.scrollConfig.returnSuppressionEnabled)
             put("activation", clean.scrollConfig.activationGesture.key)
             put("exit", clean.scrollConfig.exitGesture.key)
             put("activationHoldMs", clean.scrollConfig.activationHoldMs)
@@ -69,6 +73,12 @@ internal object GestureConfigSerializer {
             put("fallbackDoubleTap", clean.likeConfig.allowDoubleTapFallbackOnVideoApps)
         }
 
+        val systemGesturesObj = JSONObject().apply {
+            put("notificationsEnabled", clean.systemGesturesConfig.notificationsEnabled)
+            put("quickSettingsEnabled", clean.systemGesturesConfig.quickSettingsEnabled)
+            put("screenOffExperimentalEnabled", clean.systemGesturesConfig.screenOffExperimentalEnabled)
+        }
+
         val rulesArr = JSONArray()
         clean.appRules.forEach { rule ->
             rulesArr.put(
@@ -86,6 +96,7 @@ internal object GestureConfigSerializer {
         root.put("pinch", pinchObj)
         root.put("scroll", scrollObj)
         root.put("like", likeObj)
+        root.put("systemGestures", systemGesturesObj)
         root.put("otherLikeAction", clean.defaultOtherAppLikeAction.key)
         root.put("rules", rulesArr)
         return root.toString()
@@ -114,6 +125,10 @@ internal object GestureConfigSerializer {
             val scroll = if (scrollObj != null) {
                 AirScrollConfig(
                     enabled = scrollObj.optBoolean("enabled", true),
+                    autoGlideEnabled = scrollObj.optBoolean("autoGlideEnabled", true),
+                    horizontalEnabled = scrollObj.optBoolean("horizontalEnabled", true),
+                    diagonalEnabled = scrollObj.optBoolean("diagonalEnabled", true),
+                    returnSuppressionEnabled = scrollObj.optBoolean("returnSuppressionEnabled", true),
                     activationGesture = ScrollActivationGesture.fromKey(scrollObj.optString("activation")),
                     exitGesture = ScrollExitGesture.fromKey(scrollObj.optString("exit")),
                     activationHoldMs = scrollObj.optLong("activationHoldMs", AirScrollConfig.DEFAULT_ACTIVATION_HOLD_MS),
@@ -141,6 +156,17 @@ internal object GestureConfigSerializer {
                 )
             } else {
                 SmartLikeConfig()
+            }
+
+            val sysObj = root.optJSONObject("systemGestures")
+            val systemGestures = if (sysObj != null) {
+                SystemGesturesConfig(
+                    notificationsEnabled = sysObj.optBoolean("notificationsEnabled", true),
+                    quickSettingsEnabled = sysObj.optBoolean("quickSettingsEnabled", true),
+                    screenOffExperimentalEnabled = sysObj.optBoolean("screenOffExperimentalEnabled", false)
+                )
+            } else {
+                SystemGesturesConfig()
             }
 
             val rulesArr = root.optJSONArray("rules")
@@ -174,6 +200,7 @@ internal object GestureConfigSerializer {
                 pinchConfig = pinch,
                 scrollConfig = scroll,
                 likeConfig = like,
+                systemGesturesConfig = systemGestures,
                 defaultOtherAppLikeAction = otherAction,
                 appRules = rules.ifEmpty { ContextAwareGestureConfig.defaultAppRules() }
             ).sanitized()

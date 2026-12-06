@@ -10,6 +10,7 @@ import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+import kotlin.math.hypot
 
 /**
  * Standard 21-landmark MediaPipe hand skeletal connection pairs for overlay rendering.
@@ -30,15 +31,21 @@ object HandSkeleton {
 /**
  * On-device MediaPipe Hand Landmarker wrapper.
  * Runs strictly locally using the bundled hand_landmarker.task asset.
+ * Defaults to lightweight single-hand detection (numHands = 1) and supports opt-in
+ * two-hand mode with stable primary-hand tracking association for experimental features.
  */
 class HandLandmarkerProcessor(
     context: Context,
-    private val gesturePipeline: GesturePipeline = GesturePipeline()
+    private val gesturePipeline: GesturePipeline = GesturePipeline(),
+    initialTwoHandMode: Boolean = false
 ) : AutoCloseable {
 
-    private val handLandmarker: HandLandmarker
+    private val appContext = context.applicationContext
+    private var twoHandEnabled: Boolean = initialTwoHandMode
+    private var handLandmarker: HandLandmarker = createLandmarker(if (initialTwoHandMode) 2 else 1)
+    private var lastPrimaryWrist: NormalizedPoint? = null
 
-    init {
+    private fun createLandmarker(numHands: Int): HandLandmarker {
         val baseOptions = BaseOptions.builder()
             .setModelAssetPath(MODEL_ASSET_PATH)
             .build()
@@ -46,23 +53,40 @@ class HandLandmarkerProcessor(
         val options = HandLandmarker.HandLandmarkerOptions.builder()
             .setBaseOptions(baseOptions)
             .setRunningMode(RunningMode.IMAGE)
-            .setNumHands(1)
+            .setNumHands(numHands.coerceIn(1, 2))
             .setMinHandDetectionConfidence(0.5f)
             .setMinHandPresenceConfidence(0.5f)
             .setMinTrackingConfidence(0.5f)
             .build()
 
-        handLandmarker = HandLandmarker.createFromOptions(context.applicationContext, options)
+        return HandLandmarker.createFromOptions(appContext, options)
     }
 
+    @Synchronized
+    fun setTwoHandEnabled(enabled: Boolean) {
+        if (enabled == twoHandEnabled) return
+        val next = createLandmarker(if (enabled) 2 else 1)
+        try {
+            handLandmarker.close()
+        } catch (_: Throwable) {
+        }
+        handLandmarker = next
+        twoHandEnabled = enabled
+        if (!enabled) {
+            lastPrimaryWrist = null
+        }
+    }
+
+    @Synchronized
     fun processBitmap(bitmap: Bitmap): HandTrackingFrame {
         val startMs = SystemClock.uptimeMillis()
         val mpImage = BitmapImageBuilder(bitmap).build()
         val result = handLandmarker.detect(mpImage)
         val elapsedMs = SystemClock.uptimeMillis() - startMs
 
-        val firstHand = result.landmarks().firstOrNull()
-        if (firstHand.isNullOrEmpty()) {
+        val allHands = result.landmarks()
+        if (allHands.isNullOrEmpty() || allHands.first().isEmpty()) {
+            lastPrimaryWrist = null
             return HandTrackingFrame(
                 handDetected = false,
                 frameWidth = bitmap.width,
@@ -71,17 +95,26 @@ class HandLandmarkerProcessor(
             )
         }
 
-        val points = firstHand.map { lm ->
-            NormalizedPoint(
-                x = lm.x().coerceIn(0f, 1f),
-                y = lm.y().coerceIn(0f, 1f),
-                z = lm.z()
-            )
+        val mappedHands = allHands.filter { it.isNotEmpty() }.map { hand ->
+            hand.map { lm ->
+                NormalizedPoint(
+                    x = lm.x().coerceIn(0f, 1f),
+                    y = lm.y().coerceIn(0f, 1f),
+                    z = lm.z()
+                )
+            }
         }
+
+        // Preserve consistent primary-hand association so multi-hand detection never flips primary cursor hand
+        val primaryIdx = choosePrimaryHandIndex(mappedHands)
+        val points = mappedHands[primaryIdx]
+        val secondaryPoints = mappedHands.getOrNull(if (primaryIdx == 0) 1 else 0).orEmpty()
+        lastPrimaryWrist = points.firstOrNull()
 
         val rawFrame = HandTrackingFrame(
             handDetected = true,
             landmarks = points,
+            secondaryLandmarks = secondaryPoints,
             indexFingertip = points.getOrNull(HandSkeleton.INDEX_TIP_INDEX),
             thumbTip = points.getOrNull(HandSkeleton.THUMB_TIP_INDEX),
             frameWidth = bitmap.width,
@@ -95,6 +128,23 @@ class HandLandmarkerProcessor(
         )
     }
 
+    private fun choosePrimaryHandIndex(hands: List<List<NormalizedPoint>>): Int {
+        if (hands.size <= 1) return 0
+        val prevWrist = lastPrimaryWrist ?: return 0
+        var bestIdx = 0
+        var bestDist = Float.MAX_VALUE
+        hands.forEachIndexed { index, landmarks ->
+            val wrist = landmarks.firstOrNull() ?: return@forEachIndexed
+            val d = hypot((wrist.x - prevWrist.x).toDouble(), (wrist.y - prevWrist.y).toDouble()).toFloat()
+            if (d < bestDist) {
+                bestDist = d
+                bestIdx = index
+            }
+        }
+        return bestIdx
+    }
+
+    @Synchronized
     override fun close() {
         handLandmarker.close()
     }

@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">TMSO</string>
     <string name="app_subtitle">التحكّم الهوائي بالإيماءات</string>
-    <string name="version_badge">الإصدار 0.4 Pro</string>
+    <string name="version_badge">الإصدار 0.5</string>
 
     <!-- Accessibility Service Metadata -->
     <string name="accessibility_service_label">مؤشّر TMSO الهوائي</string>
@@ -34,13 +34,13 @@
     <string name="state_error">خطأ</string>
 
     <string name="mode_pointer">وضع المؤشّر</string>
-    <string name="mode_air_scroll">التمرير الهوائي Pro</string>
+    <string name="mode_air_scroll">التمرير الذكي 2D</string>
 
     <string name="home_desc_accessibility_required">فعّل خدمة «مؤشّر TMSO الهوائي» من إعدادات إمكانية الوصول ليتمكّن المؤشّر من التحرك والنقر والتمرير داخل التطبيقات.</string>
     <string name="home_desc_camera_required">يُطلب إذن الكاميرا فقط عند بدء التتبّع، وتبقى جميع الصور داخل جهازك.</string>
-    <string name="home_desc_ready">الأذونات مكتملة. اضغط البدء لتشغيل المؤشّر الذكي، القرص الدقيق، التمرير الهوائي، والإعجاب الذكي.</string>
+    <string name="home_desc_ready">الأذونات مكتملة. اضغط البدء لتشغيل المؤشّر المتكيّف، القرص الدقيق، التمرير الذكي 2D، وإيماءات النظام.</string>
     <string name="home_desc_starting">جارٍ تشغيل خدمة الكاميرا والمؤشّر العائم…</string>
-    <string name="home_desc_active">التحكّم الهوائي نشط عبر النظام. وجّه السبابة للمؤشّر، اقرص للنقر أو السحب، ثبّت إصبعين للتمرير الهوائي، أو اجمع الإبهام والوسطى للإعجاب.</string>
+    <string name="home_desc_active">التحكّم الهوائي نشط عبر النظام. وجّه السبابة للمؤشّر، اقرص للنقر أو السحب، مدّ السبابة والوسطى للتمرير الذكي، أو اسحب راحة اليد للأسفل للإشعارات.</string>
     <string name="home_desc_error">تعذّر بدء التتبّع: %1$s</string>
 
     <string name="tracking_privacy_indicator_note">أثناء التشغيل، يعرض أندرويد مؤشّر خصوصية الكاميرا وإشعاراً دائماً لإيقاف التتبّع فوراً.</string>
@@ -116,18 +116,24 @@
     <string name="studio_test_bench_desc">جرّب الإعدادات المعدّلة مباشرة عبر الكاميرا الأمامية قبل حفظها.</string>
     <string name="studio_test_bench_start">اختبار الإيماءات</string>
     <string name="studio_test_bench_stop">إيقاف الاختبار</string>
-    <string name="studio_test_mode_label">الوضع: %1$s</string>
+    <string name="studio_test_mode_label">الحالة: %1$s</string>
     <string name="studio_test_pinch_ratio">نسبة القرص: %1$.2f</string>
     <string name="studio_test_snap_ratio">نسبة الإعجاب: %1$.2f</string>
     <string name="studio_test_scroll_still">التمرير: متوقف بثبات</string>
     <string name="studio_test_scroll_moving">سرعة التمرير: %1$.2f/ث</string>
+    <string name="studio_test_return_filtered">تم تصفية حركة الرجوع</string>
+    <string name="studio_test_occlusion_hold">تم الحفاظ على التمرير عند الحجب</string>
     <string name="studio_test_last_event">آخر استجابة: %1$s</string>
     <string name="studio_test_no_event">بانتظار إيماءة…</string>
 
-    <string name="studio_scroll_pro_title">التمرير الهوائي Pro (الوضع الهجين)</string>
-    <string name="studio_scroll_pro_desc">تفعيل مقصود، تمرير سلس صعوداً وهبوطاً، وتوقّف فوري عند ثبات اليد.</string>
-    <string name="studio_scroll_activate_label">إيماءة الدخول</string>
-    <string name="studio_scroll_exit_label">إيماءة الخروج</string>
+    <string name="studio_scroll_pro_title">التمرير الذكي 2D</string>
+    <string name="studio_scroll_pro_desc">مدّ السبابة والوسطى معاً للتمرير التلقائي ثنائي الأبعاد مع منع ارتداد حركة الرجوع.</string>
+    <string name="studio_scroll_auto_glide">دخول تلقائي بالسبابة والوسطى</string>
+    <string name="studio_scroll_horizontal">التمرير الأفقي</string>
+    <string name="studio_scroll_diagonal">التمرير القُطري ثنائي الأبعاد</string>
+    <string name="studio_scroll_return_filter">تصفية حركة الرجوع الطبيعية</string>
+    <string name="studio_scroll_activate_label">إيماءة الدخول البديلة</string>
+    <string name="studio_scroll_exit_label">إيماءة الخروج البديلة</string>
     <string name="studio_scroll_two_finger">تثبيت إصبعين</string>
     <string name="studio_scroll_three_finger">تثبيت ثلاثة أصابع</string>
     <string name="studio_scroll_open_palm">فتح راحة اليد</string>
@@ -135,14 +141,21 @@
     <string name="studio_scroll_sensitivity">حساسية التمرير: %1$.1fx</string>
     <string name="studio_scroll_acceleration">تسارع التصفح: %1$d%%</string>
     <string name="studio_scroll_dead_zone">منطقة الثبات: %1$.1f%%</string>
-    <string name="studio_scroll_hold_duration">مدة التثبيت للدخول: %1$d مللي ث</string>
+    <string name="studio_scroll_hold_duration">مدة التثبيت: %1$d مللي ث</string>
     <string name="studio_scroll_natural_dir">اتجاه التمرير الطبيعي</string>
 
-    <string name="studio_smart_like_title">إيماءة الإعجاب الذكي 🫰🏿</string>
+    <string name="studio_system_gestures_title">إيماءات التحكّم بالنظام</string>
+    <string name="studio_system_gestures_desc">اختصارات نظام مقصودة محمية بالثبات وفترات التهدئة لمنع التشغيل العشوائي.</string>
+    <string name="studio_sys_notifications">سحب راحة اليد للأسفل: الإشعارات</string>
+    <string name="studio_sys_quick_settings">سحب ثانٍ للأسفل: الإعدادات السريعة</string>
+    <string name="studio_sys_screen_off_exp">تثبيت قفل الشاشة (تجريبي، أندرويد 9+)</string>
+
+    <string name="studio_smart_like_title">إيماءة الإعجاب الذكي</string>
     <string name="studio_smart_like_desc">منفصلة عن قرص النقر. تفضّل رصد زر الإعجاب في الواجهة لمنع الإعجاب المزدوج مع بديل آمن للفيديو.</string>
     <string name="studio_like_trigger_label">إيماءة التفعيل</string>
     <string name="studio_like_trigger_snap">قَرص الإبهام والوسطى</string>
     <string name="studio_like_trigger_thumb_up">رفع الإبهام</string>
+    <string name="studio_like_trigger_heart">قلب باليدين (تجريبي)</string>
     <string name="studio_like_hold_ms">ثبات التحقق: %1$d مللي ث</string>
     <string name="studio_like_cooldown_ms">منع التكرار: %1$d مللي ث</string>
     <string name="studio_like_prefer_node">تفضيل رصد عنصر الواجهة</string>
@@ -169,14 +182,16 @@
     <string name="action_none">معطّل</string>
 
     <string name="gestures_section_active">الإيماءات الفعّالة عبر النظام</string>
+    <string name="gestures_section_experimental">إيماءات تجريبية</string>
     <string name="gestures_section_planned">إيماءات مستقبلية مخططة</string>
     <string name="gesture_badge_system_wide">فعّال</string>
     <string name="gesture_badge_in_app">معاينة داخل التطبيق</string>
+    <string name="gesture_badge_experimental">تجريبي</string>
     <string name="gesture_badge_planned">مخطط له</string>
 
-    <string name="gesture_index_move_name">توجيه برأس السبابة</string>
+    <string name="gesture_index_move_name">المؤشّر الهوائي المتكيّف</string>
     <string name="gesture_index_move_trigger">وجّه إصبع السبابة نحو الكاميرا الأمامية</string>
-    <string name="gesture_index_move_action">يحرّك المؤشّر القرمزي العائم بسلاسة في وضع المؤشّر</string>
+    <string name="gesture_index_move_action">تنعيم متكيّف مع السرعة، عزل للاهتزاز الدقيق، واستقرار عند الحواف</string>
 
     <string name="gesture_pinch_click_name">القرص الذكي للنقر</string>
     <string name="gesture_pinch_click_trigger">قرص وجيز بين الإبهام والسبابة مع ثبات وتحقق من الإفلات</string>
@@ -186,17 +201,25 @@
     <string name="gesture_pinch_drag_trigger">استمر بالقرص للضغط المطوّل أو حرّك يدك للسحب</string>
     <string name="gesture_pinch_drag_action">ينفّذ سحباً متواصلاً أو ضغطاً مطوّلاً على النظام</string>
 
-    <string name="gesture_scroll_name">التمرير الهوائي Pro (وضع هجين)</string>
-    <string name="gesture_scroll_trigger">تثبيت إصبعين للدخول؛ فتح راحة اليد للخروج</string>
-    <string name="gesture_scroll_action">تمرير عمودي متكيّف يتوقّف بثبات في منطقة السكون</string>
+    <string name="gesture_scroll_name">التمرير الذكي 2D</string>
+    <string name="gesture_scroll_trigger">مدّ السبابة والوسطى معاً؛ أنزل إصبعا للعودة لوضع المؤشّر</string>
+    <string name="gesture_scroll_action">تمرير عمودي وأفقي وقُطري مع تصفية حركة الرجوع</string>
 
-    <string name="gesture_smart_like_name">الإعجاب الذكي 🫰🏿</string>
-    <string name="gesture_smart_like_trigger">جمع الإبهام والوسطى (أو رفع الإبهام) مع إفلات واضح</string>
+    <string name="gesture_notifications_name">لوحة الإشعارات والإعدادات السريعة</string>
+    <string name="gesture_notifications_trigger">ثبّت راحة يد مفتوحة ثم اسحب للأسفل بوضوح (كرّر للإعدادات السريعة)</string>
+    <string name="gesture_notifications_action">يفتح لوحة الإشعارات والإعدادات السريعة عبر إمكانية الوصول</string>
+
+    <string name="gesture_smart_like_name">الإعجاب الذكي</string>
+    <string name="gesture_smart_like_trigger">جمع الإبهام والوسطى أو رفع الإبهام أو قلب اليدين التجريبي</string>
     <string name="gesture_smart_like_action">إعجاب في Reels وTikTok وShorts، أو إجراء مخصّص لبقية التطبيقات</string>
 
-    <string name="gesture_flick_back_name">الرجوع بحركة إصبعين</string>
-    <string name="gesture_flick_back_trigger">حركة سريعة للخارج بالسبابة والوسطى</string>
-    <string name="gesture_flick_back_action">العودة إلى الشاشة السابقة (مخطط له)</string>
+    <string name="gesture_screen_off_name">قفل الشاشة بالتثبيت</string>
+    <string name="gesture_screen_off_trigger">مدّ الإصبع الأوسط مع ثني السبابة والبنصر والخنصر بثبات</string>
+    <string name="gesture_screen_off_action">يطلب قفل الشاشة في أندرويد 9+ وفق قيود الجهاز</string>
+
+    <string name="gesture_flick_back_name">الرجوع بإصبعين</string>
+    <string name="gesture_flick_back_trigger">مؤجّل حتى اكتمال التحقق الميداني للتمرير الأفقي في Smart Glide 2D</string>
+    <string name="gesture_flick_back_action">العودة دون تعارض مع التمرير الأفقي (مخطط له)</string>
 
     <string name="gesture_dwell_click_name">النقر التلقائي بالثبات</string>
     <string name="gesture_dwell_click_trigger">أبقِ المؤشّر ثابتاً فوق العنصر للحظة قصيرة</string>
@@ -232,5 +255,5 @@
     <string name="settings_privacy_point_4">موافقة صريحة لإمكانية الوصول — يفحص TMSO تسميات الأزرار عند تنفيذ الإعجاب فقط، دون حفظ أو قراءة أي محتوى خاص.</string>
 
     <string name="settings_about_section">حول TMSO</string>
-    <string name="settings_about_body">الإصدار 0.4 — التحكّم الذكي والتمرير الهوائي Pro. صُمّم لتجربة تحكّم هوائي هادئة، دقيقة، وتحترم خصوصيتك.</string>
+    <string name="settings_about_body">الإصدار 0.5 — المؤشّر المتكيّف، التمرير الذكي 2D، وإيماءات التحكّم بالنظام. صُمّم لتجربة تحكّم هوائي هادئة، دقيقة، وتحترم خصوصيتك.</string>
 </resources>

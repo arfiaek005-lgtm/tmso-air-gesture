@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.cursor.AdaptiveCursorFilter
 import com.example.cursor.CursorConfigController
 import com.example.cursor.CursorCoordinateMapper
 import com.example.data.AccessibilityStatus
@@ -11,12 +12,15 @@ import com.example.data.CameraPermissionStatus
 import com.example.data.CameraTrackingState
 import com.example.data.CursorConfig
 import com.example.data.GestureAvailability
+import com.example.data.GestureState
 import com.example.data.HandTrackingFrame
 import com.example.data.InMemoryTmsoSettingsRepository
 import com.example.data.LocaleHelper
 import com.example.data.NormalizedPoint
 import com.example.data.ScreenBounds
 import com.example.data.SystemCursorState
+import com.example.data.SystemGestureEvent
+import com.example.data.SystemGesturesConfig
 import com.example.data.SystemTrackingState
 import com.example.accessibility.AccessibilityLikeNodeMatcher
 import com.example.accessibility.AccessibilityNodeSnapshot
@@ -41,8 +45,10 @@ import com.example.gestures.GesturePipeline
 import com.example.gestures.HandPostureMetrics
 import com.example.gestures.PinchGestureRecognizer
 import com.example.gestures.PinchTapStateMachine
+import com.example.gestures.SmartGlideStateMachine
 import com.example.gestures.SmartLikeStateMachine
 import com.example.gestures.SmartPinchStateMachine
+import com.example.gestures.SystemGestureRecognizer
 import com.example.ui.TmsoViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -182,10 +188,11 @@ class TmsoDomainUnitTest {
     }
 
     @Test
-    fun `gesture catalog separates v04 system-wide gestures from planned gestures`() {
+    fun `gesture catalog separates v05 system-wide, experimental, and planned gestures`() {
         val mappings = GestureCatalog.getMappings()
-        assertEquals(7, mappings.size)
-        assertEquals(5, mappings.count { it.availability == GestureAvailability.SYSTEM_WIDE_V03 })
+        assertEquals(9, mappings.size)
+        assertEquals(6, mappings.count { it.availability == GestureAvailability.SYSTEM_WIDE_V03 })
+        assertEquals(1, mappings.count { it.availability == GestureAvailability.EXPERIMENTAL })
         assertEquals(2, mappings.count { it.availability == GestureAvailability.PLANNED })
     }
 
@@ -253,6 +260,7 @@ class TmsoDomainUnitTest {
     fun `air scroll pro activates with hold, stops in dead zone, accelerates on fast movement, and exits cleanly`() {
         val machine = AirScrollStateMachine(minDispatchIntervalMs = 150L, transitionCooldownMs = 400L)
         val config = AirScrollConfig(
+            autoGlideEnabled = false,
             activationGesture = ScrollActivationGesture.TWO_FINGER_HOLD,
             exitGesture = ScrollExitGesture.OPEN_PALM_HOLD,
             activationHoldMs = 250L,
@@ -378,24 +386,25 @@ class TmsoDomainUnitTest {
         assertEquals(GestureAction.NAVIGATE_BACK, gestureConfig.resolveLikeAction("com.android.chrome"))
         assertFalse(gestureConfig.isAirScrollAllowedForApp("com.example.notes"))
 
-        // Enter Air Scroll Pro on Instagram via two-finger hold -> pointer pinch clicks suppressed while in AIR_SCROLL
-        val twoFingerFrame = buildLandmarksFrame(twoFingerPose = true, indexTip = NormalizedPoint(0.2f, 0.2f))
+        // Enter Smart Glide on Instagram via two-finger hold -> pointer pinch clicks suppressed while in AIR_SCROLL
+        val twoFingerFrame = buildLandmarksFrame(twoFingerPose = true, indexTip = NormalizedPoint(0.42f, 0.18f))
         engine.processFrame(twoFingerFrame, 100L, cursorConfig, gestureConfig, "com.instagram.android")
         val scrollActivated = engine.processFrame(twoFingerFrame, 280L, cursorConfig, gestureConfig, "com.instagram.android")
         assertEquals(GestureMode.AIR_SCROLL, scrollActivated.gestureMode)
+        assertEquals(GestureState.SMART_GLIDE, scrollActivated.gestureState)
         val cursorBefore = scrollActivated.cursorPosition
 
-        // Even if index-thumb pinch occurs in AIR_SCROLL mode, tap/cursor move is blocked so scrolling doesn't interfere
+        // Brief pinch during Smart Glide does not fire tap or move cursor
         val pinchWhileScrolling = buildPinchFrame(pinchGap = 0.02f)
         val duringScroll = engine.processFrame(pinchWhileScrolling, 350L, cursorConfig, gestureConfig, "com.instagram.android")
         assertEquals(GestureMode.AIR_SCROLL, duringScroll.gestureMode)
         assertNull(duringScroll.tapPoint)
         assertEquals(cursorBefore, duringScroll.cursorPosition)
 
-        // Smart Like resolves Instagram SMART_LIKE action and emits request without triggering pinch tap
+        // Exiting Smart Glide -> Smart Like resolves Instagram SMART_LIKE action cleanly without triggering pinch tap
         val snapFrame = buildThumbMiddleSnapFrame()
-        engine.processFrame(snapFrame, 420L, cursorConfig, gestureConfig, "com.instagram.android")
-        val likeEval = engine.processFrame(snapFrame, 520L, cursorConfig, gestureConfig, "com.instagram.android")
+        engine.processFrame(snapFrame, 500L, cursorConfig, gestureConfig, "com.instagram.android")
+        val likeEval = engine.processFrame(snapFrame, 570L, cursorConfig, gestureConfig, "com.instagram.android")
         assertNotNull(likeEval.likeRequest)
         assertEquals(GestureAction.SMART_LIKE, likeEval.likeRequest?.action)
         assertNull(likeEval.tapPoint)
@@ -616,6 +625,212 @@ class TmsoDomainUnitTest {
         assertEquals(CameraTrackingState.Paused, viewModel.uiState.value.cameraTrackingState)
     }
 
+    @Test
+    fun `adaptive cursor filter suppresses micro jitter, adapts to speed, damps edges, and recovers smoothly`() {
+        val filter = AdaptiveCursorFilter()
+        val config = CursorConfig(diameterDp = 28, sensitivityMultiplier = 1.0f, smoothingPercent = 65)
+
+        val initial = filter.update(NormalizedPoint(0.50f, 0.50f), 100L, config)
+        // Sub-deadband jitter holds exact stabilized position
+        val jitter = filter.update(NormalizedPoint(0.5008f, 0.5006f), 133L, config)
+        assertEquals(initial, jitter)
+
+        // Slow precision move blends cautiously; fast sweep moves farther per step
+        val slowFilter = AdaptiveCursorFilter()
+        slowFilter.update(NormalizedPoint(0.50f, 0.50f), 100L, config)
+        val slowMove = slowFilter.update(NormalizedPoint(0.515f, 0.50f), 133L, config)
+
+        val fastFilter = AdaptiveCursorFilter()
+        fastFilter.update(NormalizedPoint(0.50f, 0.50f), 100L, config)
+        val fastMove = fastFilter.update(NormalizedPoint(0.75f, 0.50f), 133L, config)
+        val slowRatio = (slowMove.x - 0.50f) / 0.015f
+        val fastRatio = (fastMove.x - 0.50f) / 0.25f
+        assertTrue("Expected fast step ratio ($fastRatio) > slow step ratio ($slowRatio)", fastRatio > slowRatio)
+
+        // Tracking loss holds position and limits jump on first recovery frame
+        val held = filter.onTrackingLost(200L)
+        assertEquals(jitter, held)
+        val recovered = filter.update(NormalizedPoint(0.85f, 0.50f), 400L, config)
+        assertTrue(recovered.x - held.x < 0.16f)
+    }
+
+    @Test
+    fun `smart pinch squeeze stabilization flags pre-engagement transition and cancels cleanly on loss`() {
+        val machine = SmartPinchStateMachine()
+        val config = SmartPinchConfig(enterThresholdRatio = 0.30f, stabilityDurationMs = 70L)
+        val pos = NormalizedPoint(0.45f, 0.45f)
+
+        machine.onFrame(true, 0.24f, pos, 100L, config)
+        assertTrue(machine.isSqueezeStabilizing())
+
+        val engaged = machine.onFrame(true, 0.24f, pos, 180L, config)
+        assertTrue(engaged.isPinched)
+        assertFalse(machine.isSqueezeStabilizing())
+
+        val dragStart = machine.onFrame(true, 0.24f, NormalizedPoint(0.52f, 0.45f), 220L, config)
+        assertTrue(dragStart.isDragging)
+
+        val cancelled = machine.cancelAndReset()
+        assertFalse(cancelled.isPinched)
+        assertFalse(cancelled.isDragging)
+        assertTrue(cancelled.dragEvent is DragGestureEvent.Cancel)
+    }
+
+    @Test
+    fun `smart glide auto activates on index-middle, supports 2D scrolling, occlusion tolerance, and return suppression`() {
+        val machine = SmartGlideStateMachine(minDispatchIntervalMs = 120L)
+        val config = AirScrollConfig(
+            autoGlideEnabled = true,
+            horizontalEnabled = true,
+            diagonalEnabled = true,
+            returnSuppressionEnabled = true,
+            sensitivity = 1.25f,
+            deadZone = 0.024f,
+            naturalDirection = true
+        )
+
+        // Automatic entry when Index + Middle extended together
+        val startPose = buildMetrics(palmCenterX = 0.50f, palmCenterY = 0.50f, twoFingerPose = true)
+        assertFalse(machine.onFrame(startPose, 100L, config).isGlideActive)
+        val entered = machine.onFrame(startPose, 200L, config)
+        assertTrue(entered.isGlideActive)
+        assertTrue(entered.transitionActivated)
+
+        // Diagonal 2D stroke produces both deltaXFraction and deltaYFraction
+        val diagMove = buildMetrics(palmCenterX = 0.60f, palmCenterY = 0.40f, twoFingerPose = true)
+        val diagEval = machine.onFrame(diagMove, 360L, config)
+        val diagEvent = diagEval.dispatchEvent!!
+        assertTrue(diagEvent.deltaXFraction > 0.01f)
+        assertTrue(diagEvent.deltaYFraction < -0.01f)
+
+        // Brief index-behind-middle occlusion preserves Smart Glide without dropping out
+        val occluded = buildMetrics(
+            palmCenterX = 0.62f,
+            palmCenterY = 0.39f,
+            twoFingerPose = false,
+            occludedGlidePose = true
+        )
+        val occludedEval = machine.onFrame(occluded, 430L, config)
+        assertTrue(occludedEval.isGlideActive)
+        assertTrue(occludedEval.isOcclusionHold)
+
+        // Downward return movement immediately after upward scroll is suppressed while repositioning toward origin
+        val downStroke = buildMetrics(palmCenterX = 0.50f, palmCenterY = 0.25f, twoFingerPose = true)
+        val strokeEval = machine.onFrame(downStroke, 600L, config)
+        val strokeEvent = strokeEval.dispatchEvent!!
+        assertTrue(strokeEvent.deltaYFraction < 0f)
+
+        val slowReturn = buildMetrics(palmCenterX = 0.50f, palmCenterY = 0.42f, twoFingerPose = true)
+        val returnEval = machine.onFrame(slowReturn, 820L, config)
+        assertTrue(returnEval.isReturnSuppressed)
+        assertNull(returnEval.dispatchEvent)
+
+        // Hold still >= STILL_REARM_MS re-arms cleanly, then new reverse swipe dispatches
+        val holdStill = buildMetrics(palmCenterX = 0.50f, palmCenterY = 0.42f, twoFingerPose = true)
+        machine.onFrame(holdStill, 920L, config)
+        machine.onFrame(holdStill, 1140L, config)
+        val rearmed = machine.onFrame(holdStill, 1360L, config)
+        assertFalse(rearmed.isReturnSuppressed)
+
+        val newReverseSwipe = buildMetrics(palmCenterX = 0.50f, palmCenterY = 0.56f, twoFingerPose = true)
+        val dispatchedAfterRearm = machine.onFrame(newReverseSwipe, 1540L, config)
+        val rearmedEvent = dispatchedAfterRearm.dispatchEvent!!
+        assertTrue(rearmedEvent.deltaYFraction > 0f)
+
+        // Changing to 1-finger cursor posture exits Smart Glide cleanly
+        val singleFinger = buildMetrics(palmCenterX = 0.50f, palmCenterY = 0.46f, twoFingerPose = false)
+        assertTrue(machine.onFrame(singleFinger, 1580L, config).isGlideActive)
+        val exited = machine.onFrame(singleFinger, 1710L, config)
+        assertFalse(exited.isGlideActive)
+        assertTrue(exited.transitionDeactivated)
+    }
+
+    @Test
+    fun `system gesture recognizer opens notification shade, quick settings follow-up, and experimental screen off`() {
+        val recognizer = SystemGestureRecognizer()
+        val config = SystemGesturesConfig(
+            notificationsEnabled = true,
+            quickSettingsEnabled = true,
+            screenOffExperimentalEnabled = true
+        )
+
+        // Open palm stabilized for arming window (no immediate trigger while opening fingers)
+        val openPalmTop = buildMetrics(palmCenterY = 0.35f, openPalmPose = true)
+        assertNull(recognizer.onFrame(openPalmTop, 100L, config).event)
+        assertNull(recognizer.onFrame(openPalmTop, 240L, config).event)
+
+        // Deliberate downward sweep -> Notification Shade
+        val sweptDown = buildMetrics(palmCenterY = 0.52f, openPalmPose = true)
+        val notifEval = recognizer.onFrame(sweptDown, 420L, config)
+        assertEquals(SystemGestureEvent.OpenNotifications, notifEval.event)
+        assertEquals(GestureState.NOTIFICATION, notifEval.activeState)
+
+        // Lift palm back up inside Quick Settings follow-up window and sweep down again -> Quick Settings
+        val lifted = buildMetrics(palmCenterY = 0.38f, openPalmPose = true)
+        assertNull(recognizer.onFrame(lifted, 700L, config).event)
+        val secondSweep = buildMetrics(palmCenterY = 0.56f, openPalmPose = true)
+        val qsEval = recognizer.onFrame(secondSweep, 920L, config)
+        assertEquals(SystemGestureEvent.OpenQuickSettings, qsEval.event)
+        assertEquals(GestureState.QUICK_SETTINGS, qsEval.activeState)
+
+        // Experimental Screen Off: middle finger steady hold fires once and requires neutral reset before re-arming
+        val screenOffPose = buildMetrics(palmCenterY = 0.50f, middleOnlyScreenOffPose = true)
+        assertNull(recognizer.onFrame(screenOffPose, 1200L, config).event)
+        val offEval = recognizer.onFrame(screenOffPose, 1720L, config)
+        assertEquals(SystemGestureEvent.ScreenOff, offEval.event)
+        assertEquals(GestureState.SYSTEM_ACTION, offEval.activeState)
+
+        // Holding even after cooldown cannot refire without neutral reset
+        assertNull(recognizer.onFrame(screenOffPose, 4500L, config).event)
+
+        // Neutral reset + cooldown elapsed allows firing again cleanly
+        val neutral = buildMetrics(palmCenterY = 0.50f)
+        assertNull(recognizer.onFrame(neutral, 4600L, config).event)
+        assertNull(recognizer.onFrame(screenOffPose, 4700L, config).event)
+        assertEquals(SystemGestureEvent.ScreenOff, recognizer.onFrame(screenOffPose, 5220L, config).event)
+    }
+
+    @Test
+    fun `two-hand heart pose triggers experimental smart like without colliding with single hand pinch`() {
+        val frame = buildTwoHandHeartFrame()
+        val metrics = HandPostureMetrics.fromFrame(frame)
+        assertNotNull(metrics)
+        assertTrue(metrics!!.isTwoHandHeartPose)
+
+        val machine = SmartLikeStateMachine()
+        val config = SmartLikeConfig(
+            trigger = SmartLikeTrigger.TWO_HAND_HEART,
+            stabilityHoldMs = 100L,
+            cooldownMs = 500L
+        )
+        assertFalse(machine.onFrame(metrics, 100L, config).triggered)
+        assertTrue(machine.onFrame(metrics, 210L, config).triggered)
+    }
+
+    @Test
+    fun `context aware gesture engine suppresses accidental shade trigger immediately after exiting smart glide`() {
+        val engine = ContextAwareGestureEngine()
+        val cursorConfig = CursorConfig()
+        val gestureConfig = ContextAwareGestureConfig()
+
+        // Enter Smart Glide via automatic Index+Middle posture
+        val twoFingerFrame = buildLandmarksFrame(twoFingerPose = true, indexTip = NormalizedPoint(0.42f, 0.18f))
+        engine.processFrame(twoFingerFrame, 100L, cursorConfig, gestureConfig, "com.android.chrome")
+        val entered = engine.processFrame(twoFingerFrame, 210L, cursorConfig, gestureConfig, "com.android.chrome")
+        assertEquals(GestureState.SMART_GLIDE, entered.gestureState)
+
+        // Switch immediately to open palm: exits Smart Glide without falsely opening notifications during guard window
+        val openPalmHigh = buildOpenPalmFrame(centerOffsetY = -0.10f)
+        engine.processFrame(openPalmHigh, 260L, cursorConfig, gestureConfig, "com.android.chrome")
+        val exited = engine.processFrame(openPalmHigh, 390L, cursorConfig, gestureConfig, "com.android.chrome")
+        assertEquals(GestureMode.POINTER, exited.gestureMode)
+        assertNull(exited.systemGestureEvent)
+
+        // Tracking loss transitions safely into TEMPORARY_LOST without moving cursor
+        val lost = engine.processFrame(HandTrackingFrame(handDetected = false), 450L, cursorConfig, gestureConfig, "com.android.chrome")
+        assertEquals(GestureState.TEMPORARY_LOST, lost.gestureState)
+    }
+
     private fun buildPinchFrame(pinchGap: Float): HandTrackingFrame {
         val baseLandmarks = MutableList(21) { NormalizedPoint(0.5f, 0.5f) }
         baseLandmarks[0] = NormalizedPoint(0.5f, 0.8f)
@@ -681,30 +896,93 @@ class TmsoDomainUnitTest {
         )
     }
 
+    private fun buildOpenPalmFrame(centerOffsetY: Float = 0f): HandTrackingFrame {
+        val lm = MutableList(21) { NormalizedPoint(0.5f, 0.5f + centerOffsetY) }
+        lm[0] = NormalizedPoint(0.5f, 0.82f + centerOffsetY)
+        lm[5] = NormalizedPoint(0.42f, 0.52f + centerOffsetY)
+        lm[9] = NormalizedPoint(0.50f, 0.49f + centerOffsetY)
+        lm[17] = NormalizedPoint(0.60f, 0.53f + centerOffsetY)
+        lm[3] = NormalizedPoint(0.28f, 0.60f + centerOffsetY)
+        lm[4] = NormalizedPoint(0.22f, 0.54f + centerOffsetY)
+        lm[6] = NormalizedPoint(0.41f, 0.38f + centerOffsetY)
+        lm[8] = NormalizedPoint(0.40f, 0.18f + centerOffsetY)
+        lm[10] = NormalizedPoint(0.50f, 0.35f + centerOffsetY)
+        lm[12] = NormalizedPoint(0.50f, 0.14f + centerOffsetY)
+        lm[14] = NormalizedPoint(0.58f, 0.38f + centerOffsetY)
+        lm[16] = NormalizedPoint(0.59f, 0.18f + centerOffsetY)
+        lm[18] = NormalizedPoint(0.64f, 0.44f + centerOffsetY)
+        lm[20] = NormalizedPoint(0.67f, 0.25f + centerOffsetY)
+        return HandTrackingFrame(
+            handDetected = true,
+            landmarks = lm.toList(),
+            indexFingertip = lm[8],
+            thumbTip = lm[4]
+        )
+    }
+
+    private fun buildTwoHandHeartFrame(): HandTrackingFrame {
+        val primary = MutableList(21) { NormalizedPoint(0.38f, 0.62f) }
+        primary[0] = NormalizedPoint(0.32f, 0.80f)
+        primary[5] = NormalizedPoint(0.38f, 0.52f)
+        primary[9] = NormalizedPoint(0.36f, 0.50f)
+        primary[17] = NormalizedPoint(0.30f, 0.55f)
+        primary[4] = NormalizedPoint(0.49f, 0.52f)
+        primary[8] = NormalizedPoint(0.49f, 0.26f)
+
+        val secondary = MutableList(21) { NormalizedPoint(0.62f, 0.62f) }
+        secondary[0] = NormalizedPoint(0.68f, 0.80f)
+        secondary[5] = NormalizedPoint(0.62f, 0.52f)
+        secondary[9] = NormalizedPoint(0.64f, 0.50f)
+        secondary[17] = NormalizedPoint(0.70f, 0.55f)
+        secondary[4] = NormalizedPoint(0.51f, 0.52f)
+        secondary[8] = NormalizedPoint(0.51f, 0.26f)
+
+        return HandTrackingFrame(
+            handDetected = true,
+            landmarks = primary,
+            secondaryLandmarks = secondary,
+            indexFingertip = primary[8],
+            thumbTip = primary[4]
+        )
+    }
+
     private fun buildMetrics(
+        palmCenterX: Float = 0.5f,
         palmCenterY: Float = 0.5f,
         pinchRatio: Float = 0.65f,
         thumbMiddleRatio: Float = 0.65f,
         twoFingerPose: Boolean = false,
+        occludedGlidePose: Boolean = false,
         openPalmPose: Boolean = false,
-        thumbUpPose: Boolean = false
+        thumbUpPose: Boolean = false,
+        middleOnlyScreenOffPose: Boolean = false,
+        twoHandHeartPose: Boolean = false
     ): HandPostureMetrics {
+        val middleExtended = twoFingerPose || occludedGlidePose || openPalmPose || middleOnlyScreenOffPose
+        val indexExtended = twoFingerPose || openPalmPose
         return HandPostureMetrics(
             handDetected = true,
             palmScale = 0.28f,
             pinchRatio = pinchRatio,
             thumbMiddleRatio = thumbMiddleRatio,
-            indexTip = NormalizedPoint(0.5f, palmCenterY - 0.15f),
-            palmCenter = NormalizedPoint(0.5f, palmCenterY),
-            isIndexExtended = twoFingerPose || openPalmPose,
-            isMiddleExtended = twoFingerPose || openPalmPose,
+            indexMiddleTipRatio = if (twoFingerPose || occludedGlidePose) 0.22f else 0.72f,
+            indexMiddlePipRatio = if (twoFingerPose || occludedGlidePose) 0.20f else 0.60f,
+            indexTip = NormalizedPoint(palmCenterX, palmCenterY - 0.15f),
+            palmCenter = NormalizedPoint(palmCenterX, palmCenterY),
+            isIndexExtended = indexExtended,
+            isMiddleExtended = middleExtended,
             isRingExtended = openPalmPose,
             isPinkyExtended = openPalmPose,
-            isIndexCurled = thumbUpPose,
+            isIndexCurled = thumbUpPose || middleOnlyScreenOffPose,
             isMiddleCurled = thumbUpPose,
-            isRingCurled = thumbUpPose,
-            isPinkyCurled = thumbUpPose,
-            isThumbUpPose = thumbUpPose
+            isRingCurled = thumbUpPose || occludedGlidePose || middleOnlyScreenOffPose,
+            isPinkyCurled = thumbUpPose || occludedGlidePose || middleOnlyScreenOffPose,
+            isThumbUpPose = thumbUpPose,
+            isOpenRelaxedPalm = openPalmPose,
+            isMiddleOnlyScreenOffPose = middleOnlyScreenOffPose,
+            isSmartGlideBasePosture = twoFingerPose,
+            isSmartGlideOccludedCandidate = occludedGlidePose,
+            isTwoHandHeartPose = twoHandHeartPose
         )
     }
 }

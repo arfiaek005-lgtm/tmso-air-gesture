@@ -41,12 +41,26 @@ enum class AccessibilityStatus {
 enum class GestureAvailability {
     SYSTEM_WIDE_V03,
     IN_APP_PREVIEW,
+    EXPERIMENTAL,
     PLANNED
 }
 
 enum class GestureMode {
     POINTER,
     AIR_SCROLL
+}
+
+enum class GestureState {
+    TRACKING,
+    CURSOR,
+    PINCH,
+    DRAG,
+    SMART_GLIDE,
+    NOTIFICATION,
+    QUICK_SETTINGS,
+    SYSTEM_ACTION,
+    TEMPORARY_LOST,
+    NEUTRAL_COOLDOWN
 }
 
 enum class ScrollActivationGesture(val key: String) {
@@ -71,7 +85,8 @@ enum class ScrollExitGesture(val key: String) {
 
 enum class SmartLikeTrigger(val key: String) {
     THUMB_MIDDLE_SNAP("thumb_middle_snap"),
-    THUMB_UP("thumb_up");
+    THUMB_UP("thumb_up"),
+    TWO_HAND_HEART("two_hand_heart");
 
     companion object {
         fun fromKey(key: String?): SmartLikeTrigger =
@@ -161,6 +176,10 @@ data class SmartPinchConfig(
 
 data class AirScrollConfig(
     val enabled: Boolean = true,
+    val autoGlideEnabled: Boolean = true,
+    val horizontalEnabled: Boolean = true,
+    val diagonalEnabled: Boolean = true,
+    val returnSuppressionEnabled: Boolean = true,
     val activationGesture: ScrollActivationGesture = ScrollActivationGesture.TWO_FINGER_HOLD,
     val exitGesture: ScrollExitGesture = ScrollExitGesture.OPEN_PALM_HOLD,
     val activationHoldMs: Long = DEFAULT_ACTIVATION_HOLD_MS,
@@ -196,7 +215,7 @@ data class AirScrollConfig(
 
         const val MIN_DEAD_ZONE = 0.010f
         const val MAX_DEAD_ZONE = 0.080f
-        const val DEFAULT_DEAD_ZONE = 0.028f
+        const val DEFAULT_DEAD_ZONE = 0.024f
 
         const val MIN_SMOOTHING = 20
         const val MAX_SMOOTHING = 85
@@ -234,6 +253,12 @@ data class SmartLikeConfig(
     }
 }
 
+data class SystemGesturesConfig(
+    val notificationsEnabled: Boolean = true,
+    val quickSettingsEnabled: Boolean = true,
+    val screenOffExperimentalEnabled: Boolean = false
+)
+
 data class AppGestureRule(
     val id: String,
     val packageName: String,
@@ -247,6 +272,7 @@ data class ContextAwareGestureConfig(
     val pinchConfig: SmartPinchConfig = SmartPinchConfig(),
     val scrollConfig: AirScrollConfig = AirScrollConfig(),
     val likeConfig: SmartLikeConfig = SmartLikeConfig(),
+    val systemGesturesConfig: SystemGesturesConfig = SystemGesturesConfig(),
     val defaultOtherAppLikeAction: GestureAction = GestureAction.TAP_AT_CURSOR,
     val appRules: List<AppGestureRule> = defaultAppRules()
 ) {
@@ -364,6 +390,7 @@ data class ScreenPoint(
 data class HandTrackingFrame(
     val handDetected: Boolean = false,
     val landmarks: List<NormalizedPoint> = emptyList(),
+    val secondaryLandmarks: List<NormalizedPoint> = emptyList(),
     val indexFingertip: NormalizedPoint? = null,
     val thumbTip: NormalizedPoint? = null,
     val pinchDetected: Boolean = false,
@@ -394,13 +421,15 @@ data class SystemCursorState(
     val isPinching: Boolean = false,
     val isDragging: Boolean = false,
     val gestureMode: GestureMode = GestureMode.POINTER,
+    val gestureState: GestureState = GestureState.TRACKING,
     val cursorDiameterDp: Int = CursorConfig.DEFAULT_CURSOR_DIAMETER_DP
 )
 
 data class AirScrollDispatchEvent(
     val deltaYFraction: Float,
     val durationMs: Long,
-    val timestampMs: Long
+    val timestampMs: Long,
+    val deltaXFraction: Float = 0f
 )
 
 sealed interface DragGestureEvent {
@@ -409,6 +438,12 @@ sealed interface DragGestureEvent {
     data class End(val point: NormalizedPoint) : DragGestureEvent
     data class LongPress(val point: NormalizedPoint) : DragGestureEvent
     data object Cancel : DragGestureEvent
+}
+
+sealed interface SystemGestureEvent {
+    data object OpenNotifications : SystemGestureEvent
+    data object OpenQuickSettings : SystemGestureEvent
+    data object ScreenOff : SystemGestureEvent
 }
 
 data class SmartLikeDispatchRequest(
@@ -439,12 +474,15 @@ data class GestureFeedbackEvent(
 data class GestureTestTelemetry(
     val handDetected: Boolean = false,
     val gestureMode: GestureMode = GestureMode.POINTER,
+    val gestureState: GestureState = GestureState.TRACKING,
     val pinchRatio: Float = 1f,
     val thumbMiddleRatio: Float = 1f,
     val isPinching: Boolean = false,
     val isDragging: Boolean = false,
     val isScrollStill: Boolean = true,
     val scrollSpeedNormalized: Float = 0f,
+    val isReturnSuppressed: Boolean = false,
+    val isOcclusionHold: Boolean = false,
     val smartLikeLatched: Boolean = false,
     val lastTriggeredLabel: String = ""
 )

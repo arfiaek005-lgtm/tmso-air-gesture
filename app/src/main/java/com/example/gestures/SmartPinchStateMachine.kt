@@ -48,7 +48,8 @@ class SmartPinchStateMachine(
         pinchRatio: Float,
         cursorPosition: NormalizedPoint,
         timestampMs: Long,
-        config: SmartPinchConfig
+        config: SmartPinchConfig,
+        allowEngage: Boolean = true
     ): SmartPinchEvaluation {
         val clean = config.sanitized()
         if (!clean.enabled || !handDetected) {
@@ -57,7 +58,7 @@ class SmartPinchStateMachine(
 
         return when (phase) {
             Phase.IDLE -> {
-                if (pinchRatio <= clean.enterThresholdRatio) {
+                if (allowEngage && pinchRatio <= clean.enterThresholdRatio) {
                     phase = Phase.CANDIDATE
                     candidateSinceMs = timestampMs
                     anchorPoint = cursorPosition
@@ -163,6 +164,9 @@ class SmartPinchStateMachine(
             SmartPinchEvaluation()
         }
     }
+
+    @Synchronized
+    fun isSqueezeStabilizing(): Boolean = phase == Phase.CANDIDATE
 
     @Synchronized
     fun resetAll() {

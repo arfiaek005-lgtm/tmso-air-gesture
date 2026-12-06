@@ -31,6 +31,8 @@ import com.example.data.ScrollExitGesture
 import com.example.data.SmartLikeConfig
 import com.example.data.SmartLikeTrigger
 import com.example.data.SmartPinchConfig
+import com.example.data.SystemGesturesConfig
+import com.example.gestures.GestureCatalog
 import com.example.ui.screens.GestureStudioScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.SettingsScreen
@@ -199,7 +201,10 @@ class ExampleRobolectricTest {
             ) {
                 TMSOTheme(darkTheme = false, isArabic = false) {
                     GestureStudioScreen(
-                        uiState = TmsoUiState(hasUnsavedGestureChanges = true),
+                        uiState = TmsoUiState(
+                            hasUnsavedGestureChanges = true,
+                            plannedGestures = GestureCatalog.getMappings()
+                        ),
                         onToggleTestBench = { testBenchClicked = true },
                         onTestFrameProcessed = {},
                         onUpdatePinchConfig = {},
@@ -228,6 +233,28 @@ class ExampleRobolectricTest {
             .performScrollToNode(hasTestTag("studio_test_bench_button"))
         composeTestRule.onNodeWithTag("studio_test_bench_button").performClick()
         assertTrue(testBenchClicked)
+
+        composeTestRule.onNodeWithTag("gesture_studio_screen")
+            .performScrollToNode(hasTestTag("studio_system_gestures_card"))
+        composeTestRule.onNodeWithTag("studio_system_gestures_card").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("gesture_studio_screen")
+            .performScrollToNode(hasTestTag("studio_experimental_header"))
+        composeTestRule.onNodeWithTag("studio_experimental_header").assertIsDisplayed()
+    }
+
+    @Test
+    fun `gesture catalog strings contain no decorative emojis in english or arabic`() {
+        val baseContext = ApplicationProvider.getApplicationContext<Context>()
+        val englishContext = LocaleHelper.applyLanguageContext(baseContext, AppLanguage.ENGLISH)
+        val arabicContext = LocaleHelper.applyLanguageContext(baseContext, AppLanguage.ARABIC)
+        val mappings = GestureCatalog.getMappings()
+        for (mapping in mappings) {
+            val enName = englishContext.getString(mapping.nameResId)
+            val arName = arabicContext.getString(mapping.nameResId)
+            assertTrue("Unexpected emoji in EN $enName", !enName.contains("\uD83E\uDEF0"))
+            assertTrue("Unexpected emoji in AR $arName", !arName.contains("\uD83E\uDEF0"))
+        }
     }
 
     @Test
@@ -235,14 +262,23 @@ class ExampleRobolectricTest {
         val original = ContextAwareGestureConfig(
             pinchConfig = SmartPinchConfig(enterThresholdRatio = 0.26f, stabilityDurationMs = 95L),
             scrollConfig = AirScrollConfig(
+                autoGlideEnabled = false,
+                horizontalEnabled = true,
+                diagonalEnabled = false,
+                returnSuppressionEnabled = true,
                 activationGesture = ScrollActivationGesture.THREE_FINGER_HOLD,
                 exitGesture = ScrollExitGesture.CLOSED_FIST_HOLD,
                 sensitivity = 1.9f,
                 deadZone = 0.045f
             ),
             likeConfig = SmartLikeConfig(
-                trigger = SmartLikeTrigger.THUMB_UP,
+                trigger = SmartLikeTrigger.TWO_HAND_HEART,
                 cooldownMs = 900L
+            ),
+            systemGesturesConfig = SystemGesturesConfig(
+                notificationsEnabled = true,
+                quickSettingsEnabled = false,
+                screenOffExperimentalEnabled = true
             ),
             defaultOtherAppLikeAction = GestureAction.NAVIGATE_BACK
         )

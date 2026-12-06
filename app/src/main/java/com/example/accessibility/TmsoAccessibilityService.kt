@@ -23,11 +23,13 @@ import com.example.data.DragGestureEvent
 import com.example.data.GestureAction
 import com.example.data.GestureFeedbackEvent
 import com.example.data.GestureMode
+import com.example.data.GestureState
 import com.example.data.LikeConfirmationStatus
 import com.example.data.NormalizedPoint
 import com.example.data.ScreenBounds
 import com.example.data.SmartLikeDispatchRequest
 import com.example.data.SystemCursorState
+import com.example.data.SystemGestureEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -148,7 +150,7 @@ class TmsoAccessibilityService : AccessibilityService() {
         scope.launch {
             AirMouseRuntimeBridge.scrollEvents.collect { scrollEvent ->
                 if (isConnected) {
-                    dispatchVerticalScroll(scrollEvent)
+                    dispatch2DScroll(scrollEvent)
                 }
             }
         }
@@ -157,6 +159,14 @@ class TmsoAccessibilityService : AccessibilityService() {
             AirMouseRuntimeBridge.likeEvents.collect { likeRequest ->
                 if (isConnected) {
                     handleSmartLikeRequest(likeRequest)
+                }
+            }
+        }
+
+        scope.launch {
+            AirMouseRuntimeBridge.systemGestureEvents.collect { systemEvent ->
+                if (isConnected) {
+                    handleSystemGestureEvent(systemEvent)
                 }
             }
         }
@@ -231,7 +241,8 @@ class TmsoAccessibilityService : AccessibilityService() {
             handDetected = state.handDetected,
             pinching = state.isPinching,
             dragging = state.isDragging,
-            mode = state.gestureMode
+            mode = state.gestureMode,
+            state = state.gestureState
         )
 
         val windowSize = view.recommendedWindowSizePx(state.cursorDiameterDp)
@@ -364,30 +375,39 @@ class TmsoAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun dispatchVerticalScroll(event: AirScrollDispatchEvent) {
+    private fun dispatch2DScroll(event: AirScrollDispatchEvent) {
         val now = SystemClock.uptimeMillis()
         if (isScrollGestureInFlight && (now - lastScrollStartedAtMs) < SCROLL_SAFETY_TIMEOUT_MS) {
             return
         }
 
         val bounds = currentBounds
+        val safeLeft = bounds.insetLeftPx + bounds.widthPx * 0.20f
+        val safeRight = bounds.widthPx - bounds.insetRightPx - bounds.widthPx * 0.20f
         val safeTop = bounds.insetTopPx + bounds.heightPx * 0.22f
         val safeBottom = bounds.heightPx - bounds.insetBottomPx - bounds.heightPx * 0.22f
+
+        val usableWidth = (safeRight - safeLeft).coerceAtLeast(100f)
         val usableHeight = (safeBottom - safeTop).coerceAtLeast(120f)
-        val centerX = (bounds.insetLeftPx + (bounds.widthPx - bounds.insetLeftPx - bounds.insetRightPx) * 0.5f)
-            .coerceIn(0f, (bounds.widthPx - 1).toFloat())
+        val centerX = (safeLeft + safeRight) * 0.5f
         val centerY = (safeTop + safeBottom) * 0.5f
 
-        val halfStroke = (event.deltaYFraction * usableHeight * 0.5f)
+        val halfStrokeX = (event.deltaXFraction * usableWidth * 0.5f)
+            .coerceIn(-usableWidth * 0.42f, usableWidth * 0.42f)
+        val halfStrokeY = (event.deltaYFraction * usableHeight * 0.5f)
             .coerceIn(-usableHeight * 0.42f, usableHeight * 0.42f)
 
-        val startY = (centerY - halfStroke).coerceIn(safeTop, safeBottom)
-        val endY = (centerY + halfStroke).coerceIn(safeTop, safeBottom)
-        if (kotlin.math.abs(endY - startY) < 8f) return
+        val startX = (centerX - halfStrokeX).coerceIn(safeLeft, safeRight)
+        val endX = (centerX + halfStrokeX).coerceIn(safeLeft, safeRight)
+        val startY = (centerY - halfStrokeY).coerceIn(safeTop, safeBottom)
+        val endY = (centerY + halfStrokeY).coerceIn(safeTop, safeBottom)
+
+        val distance = kotlin.math.hypot((endX - startX).toDouble(), (endY - startY).toDouble())
+        if (distance < 8.0) return
 
         val path = Path().apply {
-            moveTo(centerX, startY)
-            lineTo(centerX, endY)
+            moveTo(startX, startY)
+            lineTo(endX, endY)
         }
         val stroke = GestureDescription.StrokeDescription(path, 0L, event.durationMs.coerceIn(100L, 420L))
         val gesture = GestureDescription.Builder().addStroke(stroke).build()
@@ -413,7 +433,46 @@ class TmsoAccessibilityService : AccessibilityService() {
             }
         } catch (t: Throwable) {
             isScrollGestureInFlight = false
-            Log.w(TAG, "dispatchVerticalScroll failed", t)
+            Log.w(TAG, "dispatch2DScroll failed", t)
+        }
+    }
+
+    private fun handleSystemGestureEvent(event: SystemGestureEvent) {
+        when (event) {
+            SystemGestureEvent.OpenNotifications -> {
+                val ok = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+                publishFeedback(
+                    status = if (ok) LikeConfirmationStatus.ACTION_EXECUTED else LikeConfirmationStatus.FAILED,
+                    appLabel = "System",
+                    detail = if (ok) "Notification shade opened" else "Unable to open notifications"
+                )
+            }
+
+            SystemGestureEvent.OpenQuickSettings -> {
+                val ok = performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
+                publishFeedback(
+                    status = if (ok) LikeConfirmationStatus.ACTION_EXECUTED else LikeConfirmationStatus.FAILED,
+                    appLabel = "System",
+                    detail = if (ok) "Quick Settings opened" else "Unable to open Quick Settings"
+                )
+            }
+
+            SystemGestureEvent.ScreenOff -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    val ok = performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+                    publishFeedback(
+                        status = if (ok) LikeConfirmationStatus.ACTION_EXECUTED else LikeConfirmationStatus.UNAVAILABLE,
+                        appLabel = "System",
+                        detail = if (ok) "Screen Off executed" else "Screen lock blocked by device or policy"
+                    )
+                } else {
+                    publishFeedback(
+                        status = LikeConfirmationStatus.UNAVAILABLE,
+                        appLabel = "System",
+                        detail = "Screen Off requires Android 9 (API 28) or higher"
+                    )
+                }
+            }
         }
     }
 

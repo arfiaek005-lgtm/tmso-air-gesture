@@ -40,6 +40,18 @@ class CameraHandTracker(
     private var imageAnalysis: ImageAnalysis? = null
     private var landmarkerProcessor: HandLandmarkerProcessor? = null
 
+    @Volatile
+    private var twoHandModeEnabled: Boolean = false
+
+    fun setTwoHandMode(enabled: Boolean) {
+        twoHandModeEnabled = enabled
+        if (!isStopped.get()) {
+            analysisExecutor.execute {
+                landmarkerProcessor?.setTwoHandEnabled(enabled)
+            }
+        }
+    }
+
     fun start(
         lifecycleOwner: LifecycleOwner,
         previewView: PreviewView? = null,
@@ -86,7 +98,10 @@ class CameraHandTracker(
                 }
 
                 if (landmarkerProcessor == null) {
-                    landmarkerProcessor = HandLandmarkerProcessor(appContext)
+                    landmarkerProcessor = HandLandmarkerProcessor(
+                        context = appContext,
+                        initialTwoHandMode = twoHandModeEnabled
+                    )
                 }
 
                 val analysisBuilder = ImageAnalysis.Builder()

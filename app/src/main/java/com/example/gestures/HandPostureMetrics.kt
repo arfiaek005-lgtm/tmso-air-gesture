@@ -15,6 +15,8 @@ data class HandPostureMetrics(
     val palmScale: Float,
     val pinchRatio: Float,
     val thumbMiddleRatio: Float,
+    val indexMiddleTipRatio: Float,
+    val indexMiddlePipRatio: Float,
     val indexTip: NormalizedPoint,
     val palmCenter: NormalizedPoint,
     val isIndexExtended: Boolean,
@@ -25,18 +27,17 @@ data class HandPostureMetrics(
     val isMiddleCurled: Boolean,
     val isRingCurled: Boolean,
     val isPinkyCurled: Boolean,
-    val isThumbUpPose: Boolean
+    val isThumbUpPose: Boolean,
+    val isOpenRelaxedPalm: Boolean,
+    val isMiddleOnlyScreenOffPose: Boolean,
+    val isSmartGlideBasePosture: Boolean,
+    val isSmartGlideOccludedCandidate: Boolean,
+    val isTwoHandHeartPose: Boolean
 ) {
     fun matchesScrollActivation(gesture: ScrollActivationGesture): Boolean {
         if (!handDetected) return false
         return when (gesture) {
-            ScrollActivationGesture.TWO_FINGER_HOLD ->
-                isIndexExtended &&
-                    isMiddleExtended &&
-                    !isRingExtended &&
-                    !isPinkyExtended &&
-                    pinchRatio > 0.42f &&
-                    thumbMiddleRatio > 0.42f
+            ScrollActivationGesture.TWO_FINGER_HOLD -> isSmartGlideBasePosture
 
             ScrollActivationGesture.THREE_FINGER_HOLD ->
                 isIndexExtended &&
@@ -50,12 +51,7 @@ data class HandPostureMetrics(
     fun matchesScrollExit(gesture: ScrollExitGesture): Boolean {
         if (!handDetected) return false
         return when (gesture) {
-            ScrollExitGesture.OPEN_PALM_HOLD ->
-                isIndexExtended &&
-                    isMiddleExtended &&
-                    isRingExtended &&
-                    isPinkyExtended &&
-                    pinchRatio > 0.42f
+            ScrollExitGesture.OPEN_PALM_HOLD -> isOpenRelaxedPalm
 
             ScrollExitGesture.CLOSED_FIST_HOLD ->
                 isIndexCurled &&
@@ -99,6 +95,8 @@ data class HandPostureMetrics(
                     palmScale = 0.18f,
                     pinchRatio = fallbackPinchRatio,
                     thumbMiddleRatio = 1f,
+                    indexMiddleTipRatio = 1f,
+                    indexMiddlePipRatio = 1f,
                     indexTip = indexTip,
                     palmCenter = indexTip,
                     isIndexExtended = true,
@@ -109,7 +107,12 @@ data class HandPostureMetrics(
                     isMiddleCurled = true,
                     isRingCurled = true,
                     isPinkyCurled = true,
-                    isThumbUpPose = false
+                    isThumbUpPose = false,
+                    isOpenRelaxedPalm = false,
+                    isMiddleOnlyScreenOffPose = false,
+                    isSmartGlideBasePosture = false,
+                    isSmartGlideOccludedCandidate = false,
+                    isTwoHandHeartPose = false
                 )
             }
 
@@ -135,6 +138,10 @@ data class HandPostureMetrics(
 
             val pinchDist = dist(thumbTip, indexTip)
             val thumbMiddleDist = dist(thumbTip, middleTip)
+            val pinchRatio = pinchDist / palmScale
+            val thumbMiddleRatio = thumbMiddleDist / palmScale
+            val indexMiddleTipRatio = dist(indexTip, middleTip) / palmScale
+            val indexMiddlePipRatio = dist(indexPip, middlePip) / palmScale
 
             val indexExt = isFingerExtended(wrist, indexPip, indexTip)
             val middleExt = isFingerExtended(wrist, middlePip, middleTip)
@@ -154,6 +161,44 @@ data class HandPostureMetrics(
                 (thumbIp.y - thumbTip.y) > palmScale * 0.10f &&
                 (indexMcp.y - thumbTip.y) > palmScale * 0.16f
 
+            // Open relaxed palm: all four fingers extended, thumb separated
+            val openRelaxedPalm = indexExt &&
+                middleExt &&
+                ringExt &&
+                pinkyExt &&
+                pinchRatio > 0.40f
+
+            // Experimental Screen Off pose: middle finger deliberately extended while index, ring, pinky curled
+            val middleOnlyScreenOff = middleExt &&
+                indexCurled &&
+                ringCurled &&
+                pinkyCurled &&
+                pinchRatio > 0.34f &&
+                thumbMiddleRatio > 0.36f &&
+                !thumbUp
+
+            // Smart Glide base posture: Index + Middle naturally extended together, Ring + Pinky closed
+            val fingersAlignedTogether = indexMiddleTipRatio <= 0.68f || indexMiddlePipRatio <= 0.50f
+            val smartGlideBase = indexExt &&
+                middleExt &&
+                !ringExt &&
+                !pinkyExt &&
+                fingersAlignedTogether &&
+                pinchRatio > 0.38f &&
+                thumbMiddleRatio > 0.38f
+
+            // Occlusion tolerance candidate while already in Smart Glide:
+            // Middle stays extended, ring/pinky curled, index is not deeply curled away and stays near middle ray
+            val indexNotDeepCurled = dist(wrist, indexTip) >= dist(wrist, indexMcp) * 1.12f
+            val smartGlideOccluded = middleExt &&
+                ringCurled &&
+                pinkyCurled &&
+                thumbMiddleRatio > 0.36f &&
+                indexNotDeepCurled &&
+                (indexMiddleTipRatio <= 0.45f || indexMiddlePipRatio <= 0.38f)
+
+            val twoHandHeart = checkTwoHandHeartPose(lm, frame.secondaryLandmarks, palmScale)
+
             val palmCenter = NormalizedPoint(
                 x = ((wrist.x + middleMcp.x) * 0.5f).coerceIn(0f, 1f),
                 y = ((wrist.y + middleMcp.y) * 0.5f).coerceIn(0f, 1f)
@@ -162,8 +207,10 @@ data class HandPostureMetrics(
             return HandPostureMetrics(
                 handDetected = true,
                 palmScale = palmScale,
-                pinchRatio = pinchDist / palmScale,
-                thumbMiddleRatio = thumbMiddleDist / palmScale,
+                pinchRatio = pinchRatio,
+                thumbMiddleRatio = thumbMiddleRatio,
+                indexMiddleTipRatio = indexMiddleTipRatio,
+                indexMiddlePipRatio = indexMiddlePipRatio,
                 indexTip = indexTip,
                 palmCenter = palmCenter,
                 isIndexExtended = indexExt,
@@ -174,8 +221,46 @@ data class HandPostureMetrics(
                 isMiddleCurled = middleCurled,
                 isRingCurled = ringCurled,
                 isPinkyCurled = pinkyCurled,
-                isThumbUpPose = thumbUp
+                isThumbUpPose = thumbUp,
+                isOpenRelaxedPalm = openRelaxedPalm,
+                isMiddleOnlyScreenOffPose = middleOnlyScreenOff,
+                isSmartGlideBasePosture = smartGlideBase,
+                isSmartGlideOccludedCandidate = smartGlideOccluded,
+                isTwoHandHeartPose = twoHandHeart
             )
+        }
+
+        private fun checkTwoHandHeartPose(
+            primary: List<NormalizedPoint>,
+            secondary: List<NormalizedPoint>,
+            primaryScale: Float
+        ): Boolean {
+            if (primary.size <= PINKY_TIP || secondary.size <= PINKY_TIP) return false
+            val secWrist = secondary[WRIST]
+            val secMiddleMcp = secondary[MIDDLE_MCP]
+            val secIndexMcp = secondary[INDEX_MCP]
+            val secPinkyMcp = secondary[PINKY_MCP]
+            val secScale = dist(secWrist, secMiddleMcp) * 0.78f +
+                dist(secIndexMcp, secPinkyMcp) * 0.22f
+            if (secScale < MIN_PALM_SCALE) return false
+
+            val avgScale = (primaryScale + secScale) * 0.5f
+            val pIndexTip = primary[INDEX_TIP]
+            val pThumbTip = primary[THUMB_TIP]
+            val sIndexTip = secondary[INDEX_TIP]
+            val sThumbTip = secondary[THUMB_TIP]
+
+            // Heart shape: opposing index tips meet near upper arch, thumb tips meet near lower point
+            val topArchDistanceRatio = dist(pIndexTip, sIndexTip) / avgScale
+            val bottomPointDistanceRatio = dist(pThumbTip, sThumbTip) / avgScale
+            val topAboveBottom = ((pIndexTip.y + sIndexTip.y) * 0.5f) + avgScale * 0.12f <
+                ((pThumbTip.y + sThumbTip.y) * 0.5f)
+            val handsApartAtWrists = dist(primary[WRIST], secWrist) / avgScale > 0.75f
+
+            return topArchDistanceRatio <= 0.75f &&
+                bottomPointDistanceRatio <= 0.75f &&
+                topAboveBottom &&
+                handsApartAtWrists
         }
 
         private fun isFingerExtended(

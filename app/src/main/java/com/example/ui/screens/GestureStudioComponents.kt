@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Pinch
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Science
@@ -41,6 +44,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +75,7 @@ import com.example.data.ScrollExitGesture
 import com.example.data.SmartLikeConfig
 import com.example.data.SmartLikeTrigger
 import com.example.data.SmartPinchConfig
+import com.example.data.SystemGesturesConfig
 import com.example.ui.components.StatusChip
 import com.example.ui.components.StatusTone
 import com.example.ui.components.TmsoCard
@@ -83,7 +88,8 @@ fun GestureTestBenchCard(
     telemetry: GestureTestTelemetry,
     onToggleTestClick: () -> Unit,
     onTestFrameProcessed: (HandTrackingFrame) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    twoHandMode: Boolean = false
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -97,7 +103,7 @@ fun GestureTestBenchCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
@@ -151,6 +157,7 @@ fun GestureTestBenchCard(
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
             ) {
                 var previewViewRef by remember { mutableStateOf<PreviewView?>(null) }
+                var trackerRef by remember { mutableStateOf<CameraHandTracker?>(null) }
 
                 AndroidView(
                     factory = { ctx ->
@@ -170,9 +177,18 @@ fun GestureTestBenchCard(
                             onTrackingStateChanged = {},
                             onFrameProcessed = { frame -> latestFrameCallback(frame) }
                         )
+                        tracker.setTwoHandMode(twoHandMode)
+                        trackerRef = tracker
                         tracker.start(lifecycleOwner, pv)
-                        onDispose { tracker.stop() }
+                        onDispose {
+                            trackerRef = null
+                            tracker.stop()
+                        }
                     }
+                }
+
+                LaunchedEffect(twoHandMode) {
+                    trackerRef?.setTwoHandMode(twoHandMode)
                 }
             }
 
@@ -187,6 +203,11 @@ fun GestureTestBenchCard(
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    Text(
+                        text = stringResource(R.string.studio_test_mode_label, telemetry.gestureState.name),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -211,6 +232,20 @@ fun GestureTestBenchCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (telemetry.isReturnSuppressed) {
+                        Text(
+                            text = stringResource(R.string.studio_test_return_filtered),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (telemetry.isOcclusionHold) {
+                        Text(
+                            text = stringResource(R.string.studio_test_occlusion_hold),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary
+                        )
+                    }
                     Text(
                         text = stringResource(
                             R.string.studio_test_last_event,
@@ -255,6 +290,7 @@ fun GestureTestBenchCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AirScrollProSettingsCard(
     config: AirScrollConfig,
@@ -267,7 +303,7 @@ fun AirScrollProSettingsCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
@@ -302,49 +338,90 @@ fun AirScrollProSettingsCard(
         )
 
         if (config.enabled) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.studio_scroll_activate_label),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            Spacer(modifier = Modifier.height(10.dp))
+
+            StudioSwitchRow(
+                label = stringResource(R.string.studio_scroll_auto_glide),
+                checked = config.autoGlideEnabled,
+                onCheckedChange = { auto -> onUpdate { it.copy(autoGlideEnabled = auto) } }
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = config.activationGesture == ScrollActivationGesture.TWO_FINGER_HOLD,
-                    onClick = {
-                        onUpdate { it.copy(activationGesture = ScrollActivationGesture.TWO_FINGER_HOLD) }
-                    },
-                    label = { Text(stringResource(R.string.studio_scroll_two_finger)) }
-                )
-                FilterChip(
-                    selected = config.activationGesture == ScrollActivationGesture.THREE_FINGER_HOLD,
-                    onClick = {
-                        onUpdate { it.copy(activationGesture = ScrollActivationGesture.THREE_FINGER_HOLD) }
-                    },
-                    label = { Text(stringResource(R.string.studio_scroll_three_finger)) }
+            StudioSwitchRow(
+                label = stringResource(R.string.studio_scroll_horizontal),
+                checked = config.horizontalEnabled,
+                onCheckedChange = { horiz -> onUpdate { it.copy(horizontalEnabled = horiz) } }
+            )
+            if (config.horizontalEnabled) {
+                StudioSwitchRow(
+                    label = stringResource(R.string.studio_scroll_diagonal),
+                    checked = config.diagonalEnabled,
+                    onCheckedChange = { diag -> onUpdate { it.copy(diagonalEnabled = diag) } }
                 )
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.studio_scroll_exit_label),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            StudioSwitchRow(
+                label = stringResource(R.string.studio_scroll_return_filter),
+                checked = config.returnSuppressionEnabled,
+                onCheckedChange = { filter -> onUpdate { it.copy(returnSuppressionEnabled = filter) } }
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = config.exitGesture == ScrollExitGesture.OPEN_PALM_HOLD,
-                    onClick = {
-                        onUpdate { it.copy(exitGesture = ScrollExitGesture.OPEN_PALM_HOLD) }
-                    },
-                    label = { Text(stringResource(R.string.studio_scroll_open_palm)) }
+
+            if (!config.autoGlideEnabled) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.studio_scroll_activate_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                FilterChip(
-                    selected = config.exitGesture == ScrollExitGesture.CLOSED_FIST_HOLD,
-                    onClick = {
-                        onUpdate { it.copy(exitGesture = ScrollExitGesture.CLOSED_FIST_HOLD) }
-                    },
-                    label = { Text(stringResource(R.string.studio_scroll_closed_fist)) }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    FilterChip(
+                        selected = config.activationGesture == ScrollActivationGesture.TWO_FINGER_HOLD,
+                        onClick = {
+                            onUpdate { it.copy(activationGesture = ScrollActivationGesture.TWO_FINGER_HOLD) }
+                        },
+                        label = { Text(stringResource(R.string.studio_scroll_two_finger)) }
+                    )
+                    FilterChip(
+                        selected = config.activationGesture == ScrollActivationGesture.THREE_FINGER_HOLD,
+                        onClick = {
+                            onUpdate { it.copy(activationGesture = ScrollActivationGesture.THREE_FINGER_HOLD) }
+                        },
+                        label = { Text(stringResource(R.string.studio_scroll_three_finger)) }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.studio_scroll_exit_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    FilterChip(
+                        selected = config.exitGesture == ScrollExitGesture.OPEN_PALM_HOLD,
+                        onClick = {
+                            onUpdate { it.copy(exitGesture = ScrollExitGesture.OPEN_PALM_HOLD) }
+                        },
+                        label = { Text(stringResource(R.string.studio_scroll_open_palm)) }
+                    )
+                    FilterChip(
+                        selected = config.exitGesture == ScrollExitGesture.CLOSED_FIST_HOLD,
+                        onClick = {
+                            onUpdate { it.copy(exitGesture = ScrollExitGesture.CLOSED_FIST_HOLD) }
+                        },
+                        label = { Text(stringResource(R.string.studio_scroll_closed_fist)) }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+                StudioLabeledSlider(
+                    label = stringResource(R.string.studio_scroll_hold_duration, config.activationHoldMs.toInt()),
+                    value = config.activationHoldMs.toFloat(),
+                    range = AirScrollConfig.MIN_HOLD_MS.toFloat()..AirScrollConfig.MAX_HOLD_MS.toFloat(),
+                    onValueChange = { v -> onUpdate { it.copy(activationHoldMs = v.roundToInt().toLong()) } }
                 )
             }
 
@@ -367,32 +444,73 @@ fun AirScrollProSettingsCard(
                 range = AirScrollConfig.MIN_DEAD_ZONE..AirScrollConfig.MAX_DEAD_ZONE,
                 onValueChange = { v -> onUpdate { it.copy(deadZone = v) } }
             )
-            StudioLabeledSlider(
-                label = stringResource(R.string.studio_scroll_hold_duration, config.activationHoldMs.toInt()),
-                value = config.activationHoldMs.toFloat(),
-                range = AirScrollConfig.MIN_HOLD_MS.toFloat()..AirScrollConfig.MAX_HOLD_MS.toFloat(),
-                onValueChange = { v -> onUpdate { it.copy(activationHoldMs = v.roundToInt().toLong()) } }
-            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.studio_scroll_natural_dir),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Switch(
-                    checked = config.naturalDirection,
-                    onCheckedChange = { natural -> onUpdate { it.copy(naturalDirection = natural) } }
-                )
-            }
+            StudioSwitchRow(
+                label = stringResource(R.string.studio_scroll_natural_dir),
+                checked = config.naturalDirection,
+                onCheckedChange = { natural -> onUpdate { it.copy(naturalDirection = natural) } }
+            )
         }
     }
 }
 
+@Composable
+fun SystemGesturesSettingsCard(
+    config: SystemGesturesConfig,
+    onUpdate: ((SystemGesturesConfig) -> SystemGesturesConfig) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    TmsoCard(
+        modifier = modifier.testTag("studio_system_gestures_card"),
+        highlighted = config.notificationsEnabled || config.screenOffExperimentalEnabled
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.NotificationsActive,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = stringResource(R.string.studio_system_gestures_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.studio_system_gestures_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+        StudioSwitchRow(
+            label = stringResource(R.string.studio_sys_notifications),
+            checked = config.notificationsEnabled,
+            onCheckedChange = { enabled -> onUpdate { it.copy(notificationsEnabled = enabled) } }
+        )
+        if (config.notificationsEnabled) {
+            StudioSwitchRow(
+                label = stringResource(R.string.studio_sys_quick_settings),
+                checked = config.quickSettingsEnabled,
+                onCheckedChange = { enabled -> onUpdate { it.copy(quickSettingsEnabled = enabled) } }
+            )
+        }
+        StudioSwitchRow(
+            label = stringResource(R.string.studio_sys_screen_off_exp),
+            checked = config.screenOffExperimentalEnabled,
+            onCheckedChange = { enabled -> onUpdate { it.copy(screenOffExperimentalEnabled = enabled) } },
+            switchTestTag = "screen_off_experimental_switch"
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SmartLikeSettingsCard(
     config: SmartLikeConfig,
@@ -405,7 +523,7 @@ fun SmartLikeSettingsCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
@@ -446,7 +564,10 @@ fun SmartLikeSettingsCard(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 FilterChip(
                     selected = config.trigger == SmartLikeTrigger.THUMB_MIDDLE_SNAP,
                     onClick = { onUpdate { it.copy(trigger = SmartLikeTrigger.THUMB_MIDDLE_SNAP) } },
@@ -456,6 +577,11 @@ fun SmartLikeSettingsCard(
                     selected = config.trigger == SmartLikeTrigger.THUMB_UP,
                     onClick = { onUpdate { it.copy(trigger = SmartLikeTrigger.THUMB_UP) } },
                     label = { Text(stringResource(R.string.studio_like_trigger_thumb_up)) }
+                )
+                FilterChip(
+                    selected = config.trigger == SmartLikeTrigger.TWO_HAND_HEART,
+                    onClick = { onUpdate { it.copy(trigger = SmartLikeTrigger.TWO_HAND_HEART) } },
+                    label = { Text(stringResource(R.string.studio_like_trigger_heart)) }
                 )
             }
 
@@ -473,41 +599,19 @@ fun SmartLikeSettingsCard(
                 onValueChange = { v -> onUpdate { it.copy(cooldownMs = v.roundToInt().toLong()) } }
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.studio_like_prefer_node),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = config.preferAccessibilityNode,
-                    onCheckedChange = { prefer -> onUpdate { it.copy(preferAccessibilityNode = prefer) } }
-                )
-            }
+            StudioSwitchRow(
+                label = stringResource(R.string.studio_like_prefer_node),
+                checked = config.preferAccessibilityNode,
+                onCheckedChange = { prefer -> onUpdate { it.copy(preferAccessibilityNode = prefer) } }
+            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.studio_like_video_fallback),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = config.allowDoubleTapFallbackOnVideoApps,
-                    onCheckedChange = { allow ->
-                        onUpdate { it.copy(allowDoubleTapFallbackOnVideoApps = allow) }
-                    }
-                )
-            }
+            StudioSwitchRow(
+                label = stringResource(R.string.studio_like_video_fallback),
+                checked = config.allowDoubleTapFallbackOnVideoApps,
+                onCheckedChange = { allow ->
+                    onUpdate { it.copy(allowDoubleTapFallbackOnVideoApps = allow) }
+                }
+            )
         }
     }
 }
@@ -524,7 +628,7 @@ fun SmartPinchSettingsCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
@@ -578,21 +682,11 @@ fun SmartPinchSettingsCard(
                 range = SmartPinchConfig.MIN_STABILITY_MS.toFloat()..SmartPinchConfig.MAX_STABILITY_MS.toFloat(),
                 onValueChange = { v -> onUpdate { it.copy(stabilityDurationMs = v.roundToInt().toLong()) } }
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.studio_pinch_drag_toggle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Switch(
-                    checked = config.allowDragAndLongPress,
-                    onCheckedChange = { allow -> onUpdate { it.copy(allowDragAndLongPress = allow) } }
-                )
-            }
+            StudioSwitchRow(
+                label = stringResource(R.string.studio_pinch_drag_toggle),
+                checked = config.allowDragAndLongPress,
+                onCheckedChange = { allow -> onUpdate { it.copy(allowDragAndLongPress = allow) } }
+            )
         }
     }
 }
@@ -637,7 +731,7 @@ fun ContextAwareAppRulesCard(
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -724,6 +818,34 @@ fun ContextAwareAppRulesCard(
                 Text(stringResource(R.string.studio_add_custom_rule))
             }
         }
+    }
+}
+
+@Composable
+private fun StudioSwitchRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    switchTestTag: String? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = if (switchTestTag != null) Modifier.testTag(switchTestTag) else Modifier
+        )
     }
 }
 

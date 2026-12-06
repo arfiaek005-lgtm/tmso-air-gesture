@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -37,6 +38,7 @@ import com.example.data.GestureAction
 import com.example.data.HandTrackingFrame
 import com.example.data.SmartLikeConfig
 import com.example.data.SmartPinchConfig
+import com.example.data.SystemGesturesConfig
 import com.example.data.TmsoUiState
 import com.example.ui.screens.AirMouseScreen
 import com.example.ui.screens.GestureStudioScreen
@@ -72,7 +74,8 @@ fun TmsoAppScaffold(
     onCursorDiameterChange: (Int) -> Unit,
     onSensitivityChange: (Float) -> Unit,
     onSmoothingChange: (Int) -> Unit,
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    onUpdateDraftSystemGesturesConfig: ((SystemGesturesConfig) -> SystemGesturesConfig) -> Unit = {}
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: TmsoDestination.ROUTE_HOME
@@ -118,7 +121,9 @@ fun TmsoAppScaffold(
                                 label = {
                                     Text(
                                         text = stringResource(destination.labelResId),
-                                        style = MaterialTheme.typography.labelSmall
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 },
                                 modifier = Modifier.testTag(destination.testTag),
@@ -162,7 +167,9 @@ fun TmsoAppScaffold(
                                 label = {
                                     Text(
                                         text = stringResource(destination.labelResId),
-                                        style = MaterialTheme.typography.labelSmall
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 },
                                 modifier = Modifier.testTag(destination.testTag),
@@ -223,7 +230,8 @@ fun TmsoAppScaffold(
                             onAddCustomAppRule = onAddCustomAppRule,
                             onSaveChanges = onSaveGestureConfig,
                             onRevertChanges = onRevertGestureConfig,
-                            onResetDefaults = onResetGestureDefaults
+                            onResetDefaults = onResetGestureDefaults,
+                            onUpdateSystemGesturesConfig = onUpdateDraftSystemGesturesConfig
                         )
                     }
                     composable(TmsoDestination.ROUTE_SETTINGS) {

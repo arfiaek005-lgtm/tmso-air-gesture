@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.JadeSuccess
 import com.example.ui.theme.JadeSuccessBgDark
@@ -69,7 +70,9 @@ fun StatusChip(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = textColor
+                color = textColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

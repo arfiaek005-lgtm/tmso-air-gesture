@@ -134,7 +134,7 @@ fun AirMouseScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 600.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -591,25 +591,20 @@ fun AirMouseScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        Text(
+                            text = stringResource(R.string.air_mouse_toggle_overlay),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.air_mouse_toggle_overlay),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Switch(
-                                checked = uiState.showLandmarkOverlay,
-                                onCheckedChange = onToggleLandmarkOverlay,
-                                modifier = Modifier.testTag("landmark_overlay_switch")
-                            )
-                        }
+                        )
+                        Switch(
+                            checked = uiState.showLandmarkOverlay,
+                            onCheckedChange = onToggleLandmarkOverlay,
+                            modifier = Modifier.testTag("landmark_overlay_switch")
+                        )
                     }
                 }
             }
@@ -623,7 +618,7 @@ fun AirMouseScreen(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {

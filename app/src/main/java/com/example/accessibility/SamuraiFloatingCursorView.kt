@@ -8,11 +8,12 @@ import android.graphics.Path
 import android.view.View
 import com.example.data.CursorConfig
 import com.example.data.GestureMode
+import com.example.data.GestureState
 import kotlin.math.roundToInt
 
 /**
  * Lightweight, non-interactive Samurai Red cursor view rendered inside an Accessibility overlay.
- * Visually differentiates between Pointer mode (click/drag reticle) and Air Scroll Pro mode.
+ * Visually differentiates between Pointer mode, Smart Glide 2D mode, and Temporary Lost dim state.
  */
 class SamuraiFloatingCursorView(context: Context) : View(context) {
 
@@ -23,6 +24,7 @@ class SamuraiFloatingCursorView(context: Context) : View(context) {
     private var isDragging: Boolean = false
     private var isHandDetected: Boolean = false
     private var gestureMode: GestureMode = GestureMode.POINTER
+    private var gestureState: GestureState = GestureState.TRACKING
 
     private val chevronPath = Path()
 
@@ -66,7 +68,7 @@ class SamuraiFloatingCursorView(context: Context) : View(context) {
 
     private val scrollArrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 2.2f * density
+        strokeWidth = 2.1f * density
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
         color = Color.rgb(245, 245, 242)
@@ -77,21 +79,27 @@ class SamuraiFloatingCursorView(context: Context) : View(context) {
         handDetected: Boolean,
         pinching: Boolean,
         dragging: Boolean,
-        mode: GestureMode
+        mode: GestureMode,
+        state: GestureState = GestureState.CURSOR
     ): Boolean {
         val newDiameterPx = diameterDp * density
         val changed = newDiameterPx != cursorDiameterPx ||
             handDetected != isHandDetected ||
             pinching != isPinching ||
             dragging != isDragging ||
-            mode != gestureMode
+            mode != gestureMode ||
+            state != gestureState
         if (changed) {
             cursorDiameterPx = newDiameterPx
             isHandDetected = handDetected
             isPinching = pinching
             isDragging = dragging
             gestureMode = mode
-            alpha = if (handDetected || mode == GestureMode.AIR_SCROLL) 1.0f else 0.45f
+            gestureState = state
+            alpha = when {
+                state == GestureState.TEMPORARY_LOST || !handDetected -> 0.42f
+                else -> 1.0f
+            }
             invalidate()
         }
         return changed
@@ -107,27 +115,38 @@ class SamuraiFloatingCursorView(context: Context) : View(context) {
         val cy = height / 2f
         val radius = cursorDiameterPx / 2f
 
-        if (gestureMode == GestureMode.AIR_SCROLL) {
-            val badgeRadius = (radius * 1.15f).coerceAtLeast(14f * density)
+        if (gestureMode == GestureMode.AIR_SCROLL || gestureState == GestureState.SMART_GLIDE) {
+            val badgeRadius = (radius * 1.2f).coerceAtLeast(15f * density)
             canvas.drawCircle(cx, cy, badgeRadius * 1.25f, haloPaint)
             canvas.drawCircle(cx, cy, badgeRadius, scrollBadgePaint)
             canvas.drawCircle(cx, cy, badgeRadius, contrastBorderPaint)
             canvas.drawCircle(cx, cy, badgeRadius, ringPaint)
 
-            // Up & down chevrons inside scroll badge
-            val arrowHalfW = badgeRadius * 0.36f
-            val arrowOffset = badgeRadius * 0.30f
-            val arrowTip = badgeRadius * 0.24f
+            // 4-directional Smart Glide 2D chevrons
+            val wing = badgeRadius * 0.25f
+            val offset = badgeRadius * 0.48f
+            val tip = badgeRadius * 0.20f
 
             chevronPath.reset()
-            chevronPath.moveTo(cx - arrowHalfW, cy - arrowOffset + arrowTip * 0.55f)
-            chevronPath.lineTo(cx, cy - arrowOffset - arrowTip * 0.55f)
-            chevronPath.lineTo(cx + arrowHalfW, cy - arrowOffset + arrowTip * 0.55f)
+            // Top
+            chevronPath.moveTo(cx - wing, cy - offset + tip)
+            chevronPath.lineTo(cx, cy - offset - tip * 0.55f)
+            chevronPath.lineTo(cx + wing, cy - offset + tip)
+            // Bottom
+            chevronPath.moveTo(cx - wing, cy + offset - tip)
+            chevronPath.lineTo(cx, cy + offset + tip * 0.55f)
+            chevronPath.lineTo(cx + wing, cy + offset - tip)
+            // Left
+            chevronPath.moveTo(cx - offset + tip, cy - wing)
+            chevronPath.lineTo(cx - offset - tip * 0.55f, cy)
+            chevronPath.lineTo(cx - offset + tip, cy + wing)
+            // Right
+            chevronPath.moveTo(cx + offset - tip, cy - wing)
+            chevronPath.lineTo(cx + offset + tip * 0.55f, cy)
+            chevronPath.lineTo(cx + offset - tip, cy + wing)
 
-            chevronPath.moveTo(cx - arrowHalfW, cy + arrowOffset - arrowTip * 0.55f)
-            chevronPath.lineTo(cx, cy + arrowOffset + arrowTip * 0.55f)
-            chevronPath.lineTo(cx + arrowHalfW, cy + arrowOffset - arrowTip * 0.55f)
             canvas.drawPath(chevronPath, scrollArrowPaint)
+            canvas.drawCircle(cx, cy, (badgeRadius * 0.14f).coerceAtLeast(2.5f * density), centerDotPaint)
             return
         }
 

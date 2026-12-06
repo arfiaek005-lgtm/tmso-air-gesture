@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +25,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.HourglassTop
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.Pinch
 import androidx.compose.material.icons.filled.RestartAlt
@@ -50,12 +54,15 @@ import com.example.data.GestureAvailability
 import com.example.data.GestureMapping
 import com.example.data.HandTrackingFrame
 import com.example.data.SmartLikeConfig
+import com.example.data.SmartLikeTrigger
 import com.example.data.SmartPinchConfig
+import com.example.data.SystemGesturesConfig
 import com.example.data.TmsoUiState
 import com.example.ui.components.StatusChip
 import com.example.ui.components.StatusTone
 import com.example.ui.components.TmsoCard
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GestureStudioScreen(
     uiState: TmsoUiState,
@@ -70,11 +77,15 @@ fun GestureStudioScreen(
     onSaveChanges: () -> Unit,
     onRevertChanges: () -> Unit,
     onResetDefaults: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onUpdateSystemGesturesConfig: ((SystemGesturesConfig) -> SystemGesturesConfig) -> Unit = {}
 ) {
     val activeGestures = uiState.plannedGestures.filter {
         it.availability == GestureAvailability.SYSTEM_WIDE_V03 ||
             it.availability == GestureAvailability.IN_APP_PREVIEW
+    }
+    val experimentalGestures = uiState.plannedGestures.filter {
+        it.availability == GestureAvailability.EXPERIMENTAL
     }
     val plannedGestures = uiState.plannedGestures.filter {
         it.availability == GestureAvailability.PLANNED
@@ -117,16 +128,20 @@ fun GestureStudioScreen(
                         .testTag("studio_unsaved_banner"),
                     highlighted = true
                 ) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         StatusChip(
                             label = stringResource(R.string.studio_unsaved_changes),
-                            tone = StatusTone.WARNING
+                            tone = StatusTone.WARNING,
+                            modifier = Modifier.align(Alignment.CenterVertically)
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             TextButton(
                                 onClick = onRevertChanges,
                                 modifier = Modifier
@@ -139,7 +154,7 @@ fun GestureStudioScreen(
                                 onClick = onSaveChanges,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
-                                    .height(44.dp)
+                                    .height(48.dp)
                                     .testTag("studio_save_button")
                             ) {
                                 Icon(
@@ -184,15 +199,26 @@ fun GestureStudioScreen(
                 telemetry = uiState.gestureTestTelemetry,
                 onToggleTestClick = onToggleTestBench,
                 onTestFrameProcessed = onTestFrameProcessed,
+                twoHandMode = uiState.draftGestureConfig.likeConfig.enabled &&
+                    uiState.draftGestureConfig.likeConfig.trigger == SmartLikeTrigger.TWO_HAND_HEART,
                 modifier = Modifier.widthIn(max = 600.dp)
             )
         }
 
-        // Air Scroll Pro Config
+        // Smart Glide 2D Config
         item {
             AirScrollProSettingsCard(
                 config = uiState.draftGestureConfig.scrollConfig,
                 onUpdate = onUpdateScrollConfig,
+                modifier = Modifier.widthIn(max = 600.dp)
+            )
+        }
+
+        // System Control Gestures Config (Notification Shade, Quick Settings, Experimental Screen Off)
+        item {
+            SystemGesturesSettingsCard(
+                config = uiState.draftGestureConfig.systemGesturesConfig,
+                onUpdate = onUpdateSystemGesturesConfig,
                 modifier = Modifier.widthIn(max = 600.dp)
             )
         }
@@ -268,6 +294,28 @@ fun GestureStudioScreen(
             }
         }
 
+        if (experimentalGestures.isNotEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.gestures_section_experimental),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 600.dp)
+                        .padding(start = 4.dp, end = 4.dp, top = 6.dp)
+                        .testTag("studio_experimental_header")
+                )
+            }
+
+            items(items = experimentalGestures, key = { it.id }) { gesture ->
+                GestureMappingCard(
+                    gesture = gesture,
+                    modifier = Modifier.widthIn(max = 600.dp)
+                )
+            }
+        }
+
         if (plannedGestures.isNotEmpty()) {
             item {
                 Text(
@@ -296,18 +344,31 @@ private fun GestureMappingCard(
     gesture: GestureMapping,
     modifier: Modifier = Modifier
 ) {
-    val isActive = gesture.availability != GestureAvailability.PLANNED
+    val isActive = gesture.availability == GestureAvailability.SYSTEM_WIDE_V03 ||
+        gesture.availability == GestureAvailability.IN_APP_PREVIEW
+    val isExperimental = gesture.availability == GestureAvailability.EXPERIMENTAL
+
     val badgeResId = when (gesture.availability) {
         GestureAvailability.SYSTEM_WIDE_V03 -> R.string.gesture_badge_system_wide
         GestureAvailability.IN_APP_PREVIEW -> R.string.gesture_badge_in_app
+        GestureAvailability.EXPERIMENTAL -> R.string.gesture_badge_experimental
         GestureAvailability.PLANNED -> R.string.gesture_badge_planned
+    }
+
+    val badgeTone = when (gesture.availability) {
+        GestureAvailability.SYSTEM_WIDE_V03,
+        GestureAvailability.IN_APP_PREVIEW -> StatusTone.SUCCESS
+        GestureAvailability.EXPERIMENTAL -> StatusTone.ACCENT
+        GestureAvailability.PLANNED -> StatusTone.NEUTRAL
     }
 
     val icon = when (gesture.id) {
         "gesture_index_move" -> Icons.Filled.TouchApp
         "gesture_pinch_click" -> Icons.Filled.Pinch
         "gesture_pinch_drag", "gesture_scroll" -> Icons.Filled.Swipe
+        "gesture_notification_shade" -> Icons.Filled.NotificationsActive
         "gesture_smart_like" -> Icons.Filled.Favorite
+        "gesture_screen_off" -> Icons.Filled.Lock
         "gesture_flick_back" -> Icons.Filled.Gesture
         "gesture_palm_pause" -> Icons.Filled.PanTool
         else -> Icons.Filled.HourglassTop
@@ -315,7 +376,7 @@ private fun GestureMappingCard(
 
     TmsoCard(
         modifier = modifier.testTag("gesture_card_${gesture.id}"),
-        highlighted = isActive
+        highlighted = isActive || isExperimental
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -327,7 +388,7 @@ private fun GestureMappingCard(
                     .size(44.dp)
                     .clip(CircleShape)
                     .background(
-                        if (isActive) {
+                        if (isActive || isExperimental) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
                             MaterialTheme.colorScheme.surfaceContainer
@@ -338,7 +399,7 @@ private fun GestureMappingCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = stringResource(gesture.nameResId),
-                    tint = if (isActive) {
+                    tint = if (isActive || isExperimental) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -350,7 +411,7 @@ private fun GestureMappingCard(
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -384,7 +445,7 @@ private fun GestureMappingCard(
 
                 StatusChip(
                     label = stringResource(badgeResId),
-                    tone = if (isActive) StatusTone.SUCCESS else StatusTone.NEUTRAL
+                    tone = badgeTone
                 )
             }
         }

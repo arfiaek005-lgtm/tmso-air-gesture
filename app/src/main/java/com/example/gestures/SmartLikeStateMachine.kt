@@ -102,6 +102,10 @@ class SmartLikeStateMachine {
             SmartLikeTrigger.THUMB_UP -> {
                 metrics.isThumbUpPose
             }
+
+            SmartLikeTrigger.TWO_HAND_HEART -> {
+                metrics.isTwoHandHeartPose
+            }
         }
     }
 }
