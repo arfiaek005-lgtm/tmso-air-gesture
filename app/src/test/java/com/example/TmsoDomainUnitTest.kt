@@ -3,6 +3,9 @@ package com.example
 import com.example.cursor.AdaptiveCursorFilter
 import com.example.cursor.CursorConfigController
 import com.example.cursor.CursorCoordinateMapper
+import com.example.cursor.CursorVisualEngine
+import com.example.cursor.CursorVisualParameters
+import com.example.cursor.CursorVisualStyle
 import com.example.data.AccessibilityStatus
 import com.example.data.AirMouseRuntimeBridge
 import com.example.data.AirMouseStatus
@@ -40,6 +43,7 @@ import com.example.data.SmartPinchConfig
 import com.example.data.DragGestureEvent
 import com.example.gestures.AirScrollStateMachine
 import com.example.gestures.ContextAwareGestureEngine
+import com.example.gestures.FingerCurlStateMachine
 import com.example.gestures.GestureCatalog
 import com.example.gestures.GesturePipeline
 import com.example.gestures.HandPostureMetrics
@@ -49,6 +53,9 @@ import com.example.gestures.SmartGlideStateMachine
 import com.example.gestures.SmartLikeStateMachine
 import com.example.gestures.SmartPinchStateMachine
 import com.example.gestures.SystemGestureRecognizer
+import com.example.gestures.FaceGestureEngine
+import com.example.gestures.FaceGestureEvent
+import com.example.gestures.FaceTrackingFrame
 import com.example.ui.TmsoViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -1005,7 +1012,16 @@ class TmsoDomainUnitTest {
             isMiddleExtended = false,
             isRingExtended = false,
             isPinkyExtended = false,
-            fingerCurlRatio = 0.35f
+            isIndexCurled = true,
+            isMiddleCurled = true,
+            isRingCurled = true,
+            isPinkyCurled = true,
+            isThumbUpPose = false,
+            isOpenRelaxedPalm = false,
+            isMiddleOnlyScreenOffPose = false,
+            isSmartGlideBasePosture = false,
+            isSmartGlideOccludedCandidate = false,
+            isTwoHandHeartPose = false
         )
         assertFalse(machine.onFrame(metricsCurled, 200L).triggered)
         val triggeredEval = machine.onFrame(metricsCurled, 320L)
@@ -1028,9 +1044,9 @@ class TmsoDomainUnitTest {
         assertNull(engine.processFrame(neutralFrame, 100L))
 
         val winkFrame = FaceTrackingFrame(faceDetected = true, leftEyeOpenRatio = 0.2f, rightEyeOpenRatio = 0.9f, smileRatio = 0.1f)
-        assertEquals(FaceGestureEvent.LeftWink, engine.processFrame(winkFrame, 200L))
+        assertEquals(FaceGestureEvent.LeftWink, engine.processFrame(winkFrame, 1000L))
 
         val smileFrame = FaceTrackingFrame(faceDetected = true, leftEyeOpenRatio = 0.9f, rightEyeOpenRatio = 0.9f, smileRatio = 0.85f)
-        assertEquals(FaceGestureEvent.SmileGesture, engine.processFrame(smileFrame, 1100L))
+        assertEquals(FaceGestureEvent.SmileGesture, engine.processFrame(smileFrame, 2000L))
     }
 }
