@@ -179,6 +179,7 @@
     <string name="action_tap_cursor">نقرة عند المؤشّر</string>
     <string name="action_double_tap_cursor">نقرة مزدوجة عند المؤشّر</string>
     <string name="action_navigate_back">زر الرجوع</string>
+    <string name="action_launch_favorite">تشغيل التطبيق المفضل</string>
     <string name="action_none">معطّل</string>
 
     <string name="gestures_section_active">الإيماءات الفعّالة عبر النظام</string>

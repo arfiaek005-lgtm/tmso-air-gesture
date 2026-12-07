@@ -625,6 +625,14 @@ class TmsoAccessibilityService : AccessibilityService() {
                 )
             }
 
+            GestureAction.LAUNCH_FAVORITE_APP -> {
+                publishFeedback(
+                    status = LikeConfirmationStatus.ACTION_EXECUTED,
+                    appLabel = appLabel,
+                    detail = "Launch Favorite App requested"
+                )
+            }
+
             GestureAction.TAP_AT_CURSOR -> {
                 val pt = CursorCoordinateMapper.toScreenPixels(request.cursorPoint, currentBounds)
                 dispatchSystemTap(pt.x, pt.y) { ok ->

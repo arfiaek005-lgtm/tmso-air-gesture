@@ -99,6 +99,7 @@ enum class GestureAction(val key: String) {
     TAP_AT_CURSOR("tap_at_cursor"),
     DOUBLE_TAP_AT_CURSOR("double_tap_at_cursor"),
     NAVIGATE_BACK("navigate_back"),
+    LAUNCH_FAVORITE_APP("launch_favorite_app"),
     NONE("none");
 
     companion object {

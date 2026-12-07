@@ -985,4 +985,52 @@ class TmsoDomainUnitTest {
             isTwoHandHeartPose = twoHandHeartPose
         )
     }
+
+    @Test
+    fun `finger curl state machine detects sequential curl progression without false positives`() {
+        val machine = FingerCurlStateMachine(curlHoldMs = 100L)
+        val metricsExtended = buildMetrics(pinchRatio = 0.60f)
+        assertFalse(machine.onFrame(metricsExtended, 100L).isCurled)
+
+        val metricsCurled = HandPostureMetrics(
+            handDetected = true,
+            palmScale = 0.28f,
+            pinchRatio = 0.50f,
+            thumbMiddleRatio = 0.50f,
+            indexMiddleTipRatio = 0.50f,
+            indexMiddlePipRatio = 0.50f,
+            indexTip = NormalizedPoint(0.5f, 0.4f),
+            palmCenter = NormalizedPoint(0.5f, 0.5f),
+            isIndexExtended = false,
+            isMiddleExtended = false,
+            isRingExtended = false,
+            isPinkyExtended = false,
+            fingerCurlRatio = 0.35f
+        )
+        assertFalse(machine.onFrame(metricsCurled, 200L).triggered)
+        val triggeredEval = machine.onFrame(metricsCurled, 320L)
+        assertTrue(triggeredEval.triggered)
+        assertTrue(triggeredEval.isCurled)
+    }
+
+    @Test
+    fun `cursor visual engine resolves colors for states and styles`() {
+        val params = CursorVisualParameters(style = CursorVisualStyle.GLOWING_CYAN_ORB)
+        assertEquals(CursorVisualStyle.GLOWING_CYAN_ORB.defaultGlowColor, CursorVisualEngine.resolveColor(params, false, false))
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF00E676), CursorVisualEngine.resolveColor(params, true, false))
+        assertEquals(androidx.compose.ui.graphics.Color(0xFFFF9100), CursorVisualEngine.resolveColor(params, false, true))
+    }
+
+    @Test
+    fun `face gesture engine detects wink and smile locally without uploads`() {
+        val engine = FaceGestureEngine(winkThreshold = 0.3f)
+        val neutralFrame = FaceTrackingFrame(faceDetected = true, leftEyeOpenRatio = 0.9f, rightEyeOpenRatio = 0.9f, smileRatio = 0.1f)
+        assertNull(engine.processFrame(neutralFrame, 100L))
+
+        val winkFrame = FaceTrackingFrame(faceDetected = true, leftEyeOpenRatio = 0.2f, rightEyeOpenRatio = 0.9f, smileRatio = 0.1f)
+        assertEquals(FaceGestureEvent.LeftWink, engine.processFrame(winkFrame, 200L))
+
+        val smileFrame = FaceTrackingFrame(faceDetected = true, leftEyeOpenRatio = 0.9f, rightEyeOpenRatio = 0.9f, smileRatio = 0.85f)
+        assertEquals(FaceGestureEvent.SmileGesture, engine.processFrame(smileFrame, 1100L))
+    }
 }

@@ -800,6 +800,7 @@ private fun ActionSelectorRow(
                 GestureAction.TAP_AT_CURSOR -> R.string.action_tap_cursor
                 GestureAction.DOUBLE_TAP_AT_CURSOR -> R.string.action_double_tap_cursor
                 GestureAction.NAVIGATE_BACK -> R.string.action_navigate_back
+                GestureAction.LAUNCH_FAVORITE_APP -> R.string.action_launch_favorite
                 GestureAction.NONE -> R.string.action_none
             }
             FilterChip(

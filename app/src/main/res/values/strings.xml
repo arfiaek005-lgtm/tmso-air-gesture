@@ -179,6 +179,7 @@
     <string name="action_tap_cursor">Tap at Cursor</string>
     <string name="action_double_tap_cursor">Double-Tap at Cursor</string>
     <string name="action_navigate_back">System Back</string>
+    <string name="action_launch_favorite">Launch Favorite App</string>
     <string name="action_none">Disabled</string>
 
     <string name="gestures_section_active">Active System-Wide Gestures</string>
