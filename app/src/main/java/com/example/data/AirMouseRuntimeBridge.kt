@@ -32,6 +32,9 @@ object AirMouseRuntimeBridge {
     private val _activePackageName = MutableStateFlow<String?>(null)
     val activePackageName: StateFlow<String?> = _activePackageName.asStateFlow()
 
+    private val _favoriteAppPackage = MutableStateFlow<String?>(null)
+    val favoriteAppPackage: StateFlow<String?> = _favoriteAppPackage.asStateFlow()
+
     private val _latestGestureFeedback = MutableStateFlow<GestureFeedbackEvent?>(null)
     val latestGestureFeedback: StateFlow<GestureFeedbackEvent?> = _latestGestureFeedback.asStateFlow()
 
@@ -105,6 +108,10 @@ object AirMouseRuntimeBridge {
 
     fun updateActivePackageName(packageName: String?) {
         _activePackageName.value = packageName
+    }
+
+    fun updateFavoriteAppPackage(packageName: String?) {
+        _favoriteAppPackage.value = packageName
     }
 
     fun emitTap(point: NormalizedPoint) {

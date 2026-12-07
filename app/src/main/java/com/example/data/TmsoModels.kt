@@ -94,11 +94,31 @@ enum class SmartLikeTrigger(val key: String) {
     }
 }
 
+enum class CursorStyle(val key: String) {
+    DEFAULT_DOT("default_dot"),
+    HANKO_EMBLEM("hanko_emblem"),
+    SLEEK_ARROW("sleek_arrow"),
+    NEON_RING("neon_ring"),
+    CUSTOM_IMAGE("custom_image");
+
+    companion object {
+        fun fromKey(key: String?): CursorStyle =
+            entries.firstOrNull { it.key == key } ?: DEFAULT_DOT
+    }
+}
+
 enum class GestureAction(val key: String) {
     SMART_LIKE("smart_like"),
     TAP_AT_CURSOR("tap_at_cursor"),
     DOUBLE_TAP_AT_CURSOR("double_tap_at_cursor"),
     NAVIGATE_BACK("navigate_back"),
+    NAVIGATE_HOME("navigate_home"),
+    NAVIGATE_RECENTS("navigate_recents"),
+    OPEN_NOTIFICATIONS("open_notifications"),
+    OPEN_QUICK_SETTINGS("open_quick_settings"),
+    MEDIA_PLAY_PAUSE("media_play_pause"),
+    VOLUME_UP("volume_up"),
+    VOLUME_DOWN("volume_down"),
     LAUNCH_FAVORITE_APP("launch_favorite_app"),
     NONE("none");
 
@@ -351,7 +371,11 @@ data class ContextAwareGestureConfig(
 data class CursorConfig(
     val diameterDp: Int = DEFAULT_CURSOR_DIAMETER_DP,
     val sensitivityMultiplier: Float = DEFAULT_SENSITIVITY,
-    val smoothingPercent: Int = DEFAULT_SMOOTHING_PERCENT
+    val smoothingPercent: Int = DEFAULT_SMOOTHING_PERCENT,
+    val cursorStyle: CursorStyle = CursorStyle.DEFAULT_DOT,
+    val customImageUri: String? = null,
+    val visualEffectEnabled: Boolean = true,
+    val effectType: String = "sparkle_trail"
 ) {
     companion object {
         const val MIN_CURSOR_DIAMETER_DP = 18
@@ -502,7 +526,8 @@ data class TmsoUserPreferences(
     val language: AppLanguage = AppLanguage.ENGLISH,
     val themeMode: AppThemeMode = AppThemeMode.LIGHT,
     val showLandmarkOverlay: Boolean = true,
-    val gestureConfig: ContextAwareGestureConfig = ContextAwareGestureConfig()
+    val gestureConfig: ContextAwareGestureConfig = ContextAwareGestureConfig(),
+    val favoriteAppPackage: String? = null
 )
 
 data class TmsoUiState(

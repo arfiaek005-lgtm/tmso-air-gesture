@@ -800,6 +800,13 @@ private fun ActionSelectorRow(
                 GestureAction.TAP_AT_CURSOR -> R.string.action_tap_cursor
                 GestureAction.DOUBLE_TAP_AT_CURSOR -> R.string.action_double_tap_cursor
                 GestureAction.NAVIGATE_BACK -> R.string.action_navigate_back
+                GestureAction.NAVIGATE_HOME -> R.string.action_navigate_home
+                GestureAction.NAVIGATE_RECENTS -> R.string.action_navigate_recents
+                GestureAction.OPEN_NOTIFICATIONS -> R.string.action_notifications
+                GestureAction.OPEN_QUICK_SETTINGS -> R.string.action_quick_settings
+                GestureAction.MEDIA_PLAY_PAUSE -> R.string.action_media_play_pause
+                GestureAction.VOLUME_UP -> R.string.action_volume_up
+                GestureAction.VOLUME_DOWN -> R.string.action_volume_down
                 GestureAction.LAUNCH_FAVORITE_APP -> R.string.action_launch_favorite
                 GestureAction.NONE -> R.string.action_none
             }

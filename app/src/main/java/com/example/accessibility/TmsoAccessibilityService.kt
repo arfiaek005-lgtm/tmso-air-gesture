@@ -621,16 +621,138 @@ class TmsoAccessibilityService : AccessibilityService() {
                 publishFeedback(
                     status = if (ok) LikeConfirmationStatus.ACTION_EXECUTED else LikeConfirmationStatus.FAILED,
                     appLabel = appLabel,
-                    detail = if (ok) "Back action dispatched" else "Back action unavailable"
+                    detail = if (ok) "System Back dispatched" else "Back action unavailable"
                 )
             }
 
-            GestureAction.LAUNCH_FAVORITE_APP -> {
+            GestureAction.NAVIGATE_HOME -> {
+                val ok = performGlobalAction(GLOBAL_ACTION_HOME)
                 publishFeedback(
-                    status = LikeConfirmationStatus.ACTION_EXECUTED,
+                    status = if (ok) LikeConfirmationStatus.ACTION_EXECUTED else LikeConfirmationStatus.FAILED,
                     appLabel = appLabel,
-                    detail = "Launch Favorite App requested"
+                    detail = if (ok) "Home action dispatched" else "Home action unavailable"
                 )
+            }
+
+            GestureAction.NAVIGATE_RECENTS -> {
+                val ok = performGlobalAction(GLOBAL_ACTION_RECENTS)
+                publishFeedback(
+                    status = if (ok) LikeConfirmationStatus.ACTION_EXECUTED else LikeConfirmationStatus.FAILED,
+                    appLabel = appLabel,
+                    detail = if (ok) "Recents action dispatched" else "Recents action unavailable"
+                )
+            }
+
+            GestureAction.OPEN_NOTIFICATIONS -> {
+                val ok = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+                publishFeedback(
+                    status = if (ok) LikeConfirmationStatus.ACTION_EXECUTED else LikeConfirmationStatus.FAILED,
+                    appLabel = appLabel,
+                    detail = if (ok) "Notifications opened" else "Notifications unavailable"
+                )
+            }
+
+            GestureAction.OPEN_QUICK_SETTINGS -> {
+                val ok = performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
+                publishFeedback(
+                    status = if (ok) LikeConfirmationStatus.ACTION_EXECUTED else LikeConfirmationStatus.FAILED,
+                    appLabel = appLabel,
+                    detail = if (ok) "Quick Settings opened" else "Quick Settings unavailable"
+                )
+            }
+
+            GestureAction.MEDIA_PLAY_PAUSE -> {
+                try {
+                    val am = getSystemService(AUDIO_SERVICE) as? android.media.AudioManager
+                    val eventTime = SystemClock.uptimeMillis()
+                    val downEvent = android.view.KeyEvent(eventTime, eventTime, android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0)
+                    val upEvent = android.view.KeyEvent(eventTime, eventTime, android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0)
+                    am?.dispatchMediaKeyEvent(downEvent)
+                    am?.dispatchMediaKeyEvent(upEvent)
+                    publishFeedback(
+                        status = LikeConfirmationStatus.ACTION_EXECUTED,
+                        appLabel = appLabel,
+                        detail = "Media Play/Pause dispatched"
+                    )
+                } catch (t: Throwable) {
+                    publishFeedback(
+                        status = LikeConfirmationStatus.FAILED,
+                        appLabel = appLabel,
+                        detail = "Media control failed: ${t.message}"
+                    )
+                }
+            }
+
+            GestureAction.VOLUME_UP -> {
+                try {
+                    val am = getSystemService(AUDIO_SERVICE) as? android.media.AudioManager
+                    am?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_RAISE, android.media.AudioManager.FLAG_SHOW_UI)
+                    publishFeedback(
+                        status = LikeConfirmationStatus.ACTION_EXECUTED,
+                        appLabel = appLabel,
+                        detail = "Volume Up"
+                    )
+                } catch (t: Throwable) {
+                    publishFeedback(
+                        status = LikeConfirmationStatus.FAILED,
+                        appLabel = appLabel,
+                        detail = "Volume adjustment failed"
+                    )
+                }
+            }
+
+            GestureAction.VOLUME_DOWN -> {
+                try {
+                    val am = getSystemService(AUDIO_SERVICE) as? android.media.AudioManager
+                    am?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_LOWER, android.media.AudioManager.FLAG_SHOW_UI)
+                    publishFeedback(
+                        status = LikeConfirmationStatus.ACTION_EXECUTED,
+                        appLabel = appLabel,
+                        detail = "Volume Down"
+                    )
+                } catch (t: Throwable) {
+                    publishFeedback(
+                        status = LikeConfirmationStatus.FAILED,
+                        appLabel = appLabel,
+                        detail = "Volume adjustment failed"
+                    )
+                }
+            }
+
+            GestureAction.LAUNCH_FAVORITE_APP -> {
+                val pkg = AirMouseRuntimeBridge.favoriteAppPackage.value.takeIf { !it.isNullOrBlank() }
+                if (pkg != null) {
+                    val intent = packageManager.getLaunchIntentForPackage(pkg)
+                    if (intent != null) {
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        try {
+                            startActivity(intent)
+                            publishFeedback(
+                                status = LikeConfirmationStatus.ACTION_EXECUTED,
+                                appLabel = appLabel,
+                                detail = "Launched $pkg"
+                            )
+                        } catch (t: Throwable) {
+                            publishFeedback(
+                                status = LikeConfirmationStatus.FAILED,
+                                appLabel = appLabel,
+                                detail = "Unable to launch app: ${t.message}"
+                            )
+                        }
+                    } else {
+                        publishFeedback(
+                            status = LikeConfirmationStatus.UNAVAILABLE,
+                            appLabel = appLabel,
+                            detail = "Favorite app intent not found"
+                        )
+                    }
+                } else {
+                    publishFeedback(
+                        status = LikeConfirmationStatus.UNAVAILABLE,
+                        appLabel = appLabel,
+                        detail = "No favorite app configured. Set one in Settings or Action Center."
+                    )
+                }
             }
 
             GestureAction.TAP_AT_CURSOR -> {

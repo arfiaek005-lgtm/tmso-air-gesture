@@ -24,10 +24,14 @@ interface TmsoSettingsRepository {
     suspend fun updateCursorDiameter(diameterDp: Int)
     suspend fun updateSensitivity(sensitivity: Float)
     suspend fun updateSmoothingPercent(smoothingPercent: Int)
+    suspend fun updateCursorStyle(style: CursorStyle)
+    suspend fun updateCustomCursorUri(uri: String?)
+    suspend fun updateVisualEffectEnabled(enabled: Boolean)
     suspend fun updateLanguage(language: AppLanguage)
     suspend fun updateThemeMode(themeMode: AppThemeMode)
     suspend fun updateShowLandmarkOverlay(show: Boolean)
     suspend fun updateGestureConfig(config: ContextAwareGestureConfig)
+    suspend fun updateFavoriteAppPackage(packageName: String?)
 }
 
 internal object GestureConfigSerializer {
@@ -218,6 +222,11 @@ class DataStoreTmsoSettingsRepository(
         val rawDiameter = prefs[KEY_CURSOR_DIAMETER_DP] ?: CursorConfig.DEFAULT_CURSOR_DIAMETER_DP
         val rawSensitivity = prefs[KEY_SENSITIVITY] ?: CursorConfig.DEFAULT_SENSITIVITY
         val rawSmoothing = prefs[KEY_SMOOTHING_PERCENT] ?: CursorConfig.DEFAULT_SMOOTHING_PERCENT
+        val cursorStyle = CursorStyle.fromKey(prefs[KEY_CURSOR_STYLE])
+        val customUri = prefs[KEY_CUSTOM_CURSOR_URI]
+        val visualEffect = prefs[KEY_VISUAL_EFFECT_ENABLED] ?: true
+        val effectType = prefs[KEY_EFFECT_TYPE] ?: "sparkle_trail"
+        val favoriteApp = prefs[KEY_FAVORITE_APP_PACKAGE]
         val language = AppLanguage.fromTag(prefs[KEY_LANGUAGE_TAG])
             ?: LocaleHelper.resolveInitialLanguage()
         val themeMode = AppThemeMode.fromKey(prefs[KEY_THEME_MODE])
@@ -229,11 +238,17 @@ class DataStoreTmsoSettingsRepository(
                 diameterDp = rawDiameter,
                 sensitivity = rawSensitivity,
                 smoothingPercent = rawSmoothing
+            ).copy(
+                cursorStyle = cursorStyle,
+                customImageUri = customUri,
+                visualEffectEnabled = visualEffect,
+                effectType = effectType
             ),
             language = language,
             themeMode = themeMode,
             showLandmarkOverlay = showOverlay,
-            gestureConfig = gestureConfig
+            gestureConfig = gestureConfig,
+            favoriteAppPackage = favoriteApp
         )
     }
 
@@ -255,6 +270,28 @@ class DataStoreTmsoSettingsRepository(
         val clamped = CursorConfigController.clampSmoothing(smoothingPercent)
         context.tmsoDataStore.edit { prefs ->
             prefs[KEY_SMOOTHING_PERCENT] = clamped
+        }
+    }
+
+    override suspend fun updateCursorStyle(style: CursorStyle) {
+        context.tmsoDataStore.edit { prefs ->
+            prefs[KEY_CURSOR_STYLE] = style.key
+        }
+    }
+
+    override suspend fun updateCustomCursorUri(uri: String?) {
+        context.tmsoDataStore.edit { prefs ->
+            if (uri != null) {
+                prefs[KEY_CUSTOM_CURSOR_URI] = uri
+            } else {
+                prefs.remove(KEY_CUSTOM_CURSOR_URI)
+            }
+        }
+    }
+
+    override suspend fun updateVisualEffectEnabled(enabled: Boolean) {
+        context.tmsoDataStore.edit { prefs ->
+            prefs[KEY_VISUAL_EFFECT_ENABLED] = enabled
         }
     }
 
@@ -284,10 +321,26 @@ class DataStoreTmsoSettingsRepository(
         }
     }
 
+    override suspend fun updateFavoriteAppPackage(packageName: String?) {
+        AirMouseRuntimeBridge.updateFavoriteAppPackage(packageName)
+        context.tmsoDataStore.edit { prefs ->
+            if (packageName != null) {
+                prefs[KEY_FAVORITE_APP_PACKAGE] = packageName
+            } else {
+                prefs.remove(KEY_FAVORITE_APP_PACKAGE)
+            }
+        }
+    }
+
     private companion object {
         val KEY_CURSOR_DIAMETER_DP = intPreferencesKey("cursor_diameter_dp")
         val KEY_SENSITIVITY = floatPreferencesKey("sensitivity_multiplier")
         val KEY_SMOOTHING_PERCENT = intPreferencesKey("smoothing_percent")
+        val KEY_CURSOR_STYLE = stringPreferencesKey("cursor_style")
+        val KEY_CUSTOM_CURSOR_URI = stringPreferencesKey("custom_cursor_uri")
+        val KEY_VISUAL_EFFECT_ENABLED = booleanPreferencesKey("visual_effect_enabled")
+        val KEY_EFFECT_TYPE = stringPreferencesKey("effect_type")
+        val KEY_FAVORITE_APP_PACKAGE = stringPreferencesKey("favorite_app_package")
         val KEY_LANGUAGE_TAG = stringPreferencesKey("language_tag")
         val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         val KEY_SHOW_OVERLAY = booleanPreferencesKey("show_landmark_overlay")
@@ -328,6 +381,27 @@ class InMemoryTmsoSettingsRepository(
         )
     }
 
+    override suspend fun updateCursorStyle(style: CursorStyle) {
+        val current = _prefs.value
+        _prefs.value = current.copy(
+            cursorConfig = current.cursorConfig.copy(cursorStyle = style)
+        )
+    }
+
+    override suspend fun updateCustomCursorUri(uri: String?) {
+        val current = _prefs.value
+        _prefs.value = current.copy(
+            cursorConfig = current.cursorConfig.copy(customImageUri = uri)
+        )
+    }
+
+    override suspend fun updateVisualEffectEnabled(enabled: Boolean) {
+        val current = _prefs.value
+        _prefs.value = current.copy(
+            cursorConfig = current.cursorConfig.copy(visualEffectEnabled = enabled)
+        )
+    }
+
     override suspend fun updateLanguage(language: AppLanguage) {
         _prefs.value = _prefs.value.copy(language = language)
     }
@@ -342,5 +416,10 @@ class InMemoryTmsoSettingsRepository(
 
     override suspend fun updateGestureConfig(config: ContextAwareGestureConfig) {
         _prefs.value = _prefs.value.copy(gestureConfig = config.sanitized())
+    }
+
+    override suspend fun updateFavoriteAppPackage(packageName: String?) {
+        AirMouseRuntimeBridge.updateFavoriteAppPackage(packageName)
+        _prefs.value = _prefs.value.copy(favoriteAppPackage = packageName)
     }
 }

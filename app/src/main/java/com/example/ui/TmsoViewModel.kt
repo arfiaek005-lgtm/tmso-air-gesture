@@ -15,6 +15,7 @@ import com.example.data.AppThemeMode
 import com.example.data.CameraPermissionStatus
 import com.example.data.CameraTrackingState
 import com.example.data.ContextAwareGestureConfig
+import com.example.data.CursorStyle
 import com.example.data.GestureAction
 import com.example.data.GestureTestTelemetry
 import com.example.data.HandTrackingFrame
@@ -561,6 +562,30 @@ class TmsoViewModel(
     fun updateSmoothingPercent(smoothingPercent: Int) {
         viewModelScope.launch {
             settingsRepository.updateSmoothingPercent(smoothingPercent)
+        }
+    }
+
+    fun updateCursorStyle(style: CursorStyle) {
+        viewModelScope.launch {
+            settingsRepository.updateCursorStyle(style)
+        }
+    }
+
+    fun updateCustomCursorUri(uri: String?) {
+        viewModelScope.launch {
+            settingsRepository.updateCustomCursorUri(uri)
+        }
+    }
+
+    fun updateVisualEffectEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateVisualEffectEnabled(enabled)
+        }
+    }
+
+    fun updateFavoriteAppPackage(packageName: String?) {
+        viewModelScope.launch {
+            settingsRepository.updateFavoriteAppPackage(packageName)
         }
     }
 
