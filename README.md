@@ -2,7 +2,7 @@
 
 **Touchless Motion System Operations** — a lightweight, privacy-first Android application for on-device camera-based hand tracking and system-wide touchless pointer, 2D Smart Glide scrolling, and system gesture control.
 
-**Current Release:** `V0.5 — Intelligent Gesture System & Control Upgrade`
+**Current Release:** `V0.6 — Core Interaction Correction & Intelligent Control`
 
 ---
 

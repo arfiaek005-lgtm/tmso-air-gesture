@@ -407,21 +407,32 @@ class SmartGlideStateMachine(
             return false
         }
 
-        val dot = dirX * activeStrokeDirX + dirY * activeStrokeDirY
-        if (dot > -0.50f) {
+        val vecX = smoothX - strokeOriginX
+        val vecY = smoothY - strokeOriginY
+        val distFromOrigin = hypot(vecX.toDouble(), vecY.toDouble()).toFloat()
+        if (distFromOrigin < 0.015f) {
+            clearReturnState()
             return false
         }
 
-        // Intentional decisive fast reverse breaks suppression immediately
-        val fastIntentionalReverse = speedNorm >= (lastActiveStrokeSpeed * 1.25f).coerceAtLeast(INTENTIONAL_REVERSE_MIN_SPEED)
+        val crossProductMag = abs(vecX * activeStrokeDirY - vecY * activeStrokeDirX)
+        if (crossProductMag > RETURN_CORRIDOR_WIDTH) {
+            clearReturnState()
+            return false
+        }
+
+        val dot = dirX * activeStrokeDirX + dirY * activeStrokeDirY
+        if (dot > -0.55f) {
+            return false
+        }
+
+        val fastIntentionalReverse = speedNorm >= (lastActiveStrokeSpeed * 1.15f).coerceAtLeast(INTENTIONAL_REVERSE_MIN_SPEED)
         if (fastIntentionalReverse) {
             clearReturnState()
             return false
         }
 
-        // Check whether current hand position moved cleanly past the original stroke anchor (envelope exit)
-        val projFromOrigin = (smoothX - strokeOriginX) * activeStrokeDirX +
-            (smoothY - strokeOriginY) * activeStrokeDirY
+        val projFromOrigin = vecX * activeStrokeDirX + vecY * activeStrokeDirY
         if (projFromOrigin < -RETURN_ENVELOPE_OVERSHOOT) {
             clearReturnState()
             return false
@@ -543,9 +554,10 @@ class SmartGlideStateMachine(
         const val DEFAULT_AUTO_EXIT_STABILITY_MS = 110L
         const val DEFAULT_OCCLUSION_HOLD_MS = 240L
         const val STILL_REARM_MS = 190L
-        const val RETURN_SUPPRESSION_WINDOW_MS = 900L
-        const val RETURN_ENVELOPE_OVERSHOOT = 0.035f
-        const val INTENTIONAL_REVERSE_MIN_SPEED = 0.72f
+        const val RETURN_SUPPRESSION_WINDOW_MS = 750L
+        const val RETURN_ENVELOPE_OVERSHOOT = 0.025f
+        const val RETURN_CORRIDOR_WIDTH = 0.085f
+        const val INTENTIONAL_REVERSE_MIN_SPEED = 0.65f
         const val MOMENTUM_MIN_SPEED = 0.48f
     }
 }

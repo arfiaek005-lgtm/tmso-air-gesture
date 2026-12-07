@@ -341,11 +341,6 @@ fun AirScrollProSettingsCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             StudioSwitchRow(
-                label = stringResource(R.string.studio_scroll_auto_glide),
-                checked = config.autoGlideEnabled,
-                onCheckedChange = { auto -> onUpdate { it.copy(autoGlideEnabled = auto) } }
-            )
-            StudioSwitchRow(
                 label = stringResource(R.string.studio_scroll_horizontal),
                 checked = config.horizontalEnabled,
                 onCheckedChange = { horiz -> onUpdate { it.copy(horizontalEnabled = horiz) } }
@@ -362,68 +357,6 @@ fun AirScrollProSettingsCard(
                 checked = config.returnSuppressionEnabled,
                 onCheckedChange = { filter -> onUpdate { it.copy(returnSuppressionEnabled = filter) } }
             )
-
-            if (!config.autoGlideEnabled) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.studio_scroll_activate_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    FilterChip(
-                        selected = config.activationGesture == ScrollActivationGesture.TWO_FINGER_HOLD,
-                        onClick = {
-                            onUpdate { it.copy(activationGesture = ScrollActivationGesture.TWO_FINGER_HOLD) }
-                        },
-                        label = { Text(stringResource(R.string.studio_scroll_two_finger)) }
-                    )
-                    FilterChip(
-                        selected = config.activationGesture == ScrollActivationGesture.THREE_FINGER_HOLD,
-                        onClick = {
-                            onUpdate { it.copy(activationGesture = ScrollActivationGesture.THREE_FINGER_HOLD) }
-                        },
-                        label = { Text(stringResource(R.string.studio_scroll_three_finger)) }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.studio_scroll_exit_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    FilterChip(
-                        selected = config.exitGesture == ScrollExitGesture.OPEN_PALM_HOLD,
-                        onClick = {
-                            onUpdate { it.copy(exitGesture = ScrollExitGesture.OPEN_PALM_HOLD) }
-                        },
-                        label = { Text(stringResource(R.string.studio_scroll_open_palm)) }
-                    )
-                    FilterChip(
-                        selected = config.exitGesture == ScrollExitGesture.CLOSED_FIST_HOLD,
-                        onClick = {
-                            onUpdate { it.copy(exitGesture = ScrollExitGesture.CLOSED_FIST_HOLD) }
-                        },
-                        label = { Text(stringResource(R.string.studio_scroll_closed_fist)) }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-                StudioLabeledSlider(
-                    label = stringResource(R.string.studio_scroll_hold_duration, config.activationHoldMs.toInt()),
-                    value = config.activationHoldMs.toFloat(),
-                    range = AirScrollConfig.MIN_HOLD_MS.toFloat()..AirScrollConfig.MAX_HOLD_MS.toFloat(),
-                    onValueChange = { v -> onUpdate { it.copy(activationHoldMs = v.roundToInt().toLong()) } }
-                )
-            }
 
             Spacer(modifier = Modifier.height(8.dp))
             StudioLabeledSlider(
