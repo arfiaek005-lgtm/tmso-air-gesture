@@ -1,13 +1,25 @@
 package com.example.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.Mouse
 import androidx.compose.material.icons.filled.Radar
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Gesture
+import androidx.compose.material.icons.outlined.Mouse
 import androidx.compose.material.icons.outlined.Radar
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.R
@@ -27,20 +39,60 @@ sealed class TmsoDestination(
         testTag = "nav_home"
     )
 
-    data object AirMouse : TmsoDestination(
-        route = ROUTE_AIR_MOUSE,
-        labelResId = R.string.nav_air_mouse,
-        selectedIcon = Icons.Filled.Radar,
-        unselectedIcon = Icons.Outlined.Radar,
-        testTag = "nav_air_mouse"
-    )
-
-    data object GestureStudio : TmsoDestination(
-        route = ROUTE_GESTURE_STUDIO,
-        labelResId = R.string.nav_gestures,
+    data object HandGestures : TmsoDestination(
+        route = ROUTE_HAND_GESTURES,
+        labelResId = R.string.nav_hand_gestures,
         selectedIcon = Icons.Filled.Gesture,
         unselectedIcon = Icons.Outlined.Gesture,
-        testTag = "nav_gesture_studio"
+        testTag = "nav_hand_gestures"
+    )
+
+    data object FaceGestures : TmsoDestination(
+        route = ROUTE_FACE_GESTURES,
+        labelResId = R.string.nav_face_gestures,
+        selectedIcon = Icons.Filled.Face,
+        unselectedIcon = Icons.Outlined.Face,
+        testTag = "nav_face_gestures"
+    )
+
+    data object GestureLab : TmsoDestination(
+        route = ROUTE_GESTURE_LAB,
+        labelResId = R.string.nav_gesture_lab,
+        selectedIcon = Icons.Filled.Science,
+        unselectedIcon = Icons.Outlined.Science,
+        testTag = "nav_gesture_lab"
+    )
+
+    data object SystemActions : TmsoDestination(
+        route = ROUTE_SYSTEM_ACTIONS,
+        labelResId = R.string.nav_system_actions,
+        selectedIcon = Icons.Filled.Bolt,
+        unselectedIcon = Icons.Outlined.Bolt,
+        testTag = "nav_system_actions"
+    )
+
+    data object CursorStudio : TmsoDestination(
+        route = ROUTE_CURSOR_STUDIO,
+        labelResId = R.string.nav_cursor_studio,
+        selectedIcon = Icons.Filled.Mouse,
+        unselectedIcon = Icons.Outlined.Mouse,
+        testTag = "nav_cursor_studio"
+    )
+
+    data object CursorEffects : TmsoDestination(
+        route = ROUTE_CURSOR_EFFECTS,
+        labelResId = R.string.nav_cursor_effects,
+        selectedIcon = Icons.Filled.AutoFixHigh,
+        unselectedIcon = Icons.Outlined.AutoFixHigh,
+        testTag = "nav_cursor_effects"
+    )
+
+    data object PermissionsDiagnostics : TmsoDestination(
+        route = ROUTE_PERMISSIONS_DIAGNOSTICS,
+        labelResId = R.string.nav_permissions_diagnostics,
+        selectedIcon = Icons.Filled.Security,
+        unselectedIcon = Icons.Outlined.Security,
+        testTag = "nav_permissions_diagnostics"
     )
 
     data object Settings : TmsoDestination(
@@ -53,10 +105,25 @@ sealed class TmsoDestination(
 
     companion object {
         const val ROUTE_HOME = "home_dashboard"
-        const val ROUTE_AIR_MOUSE = "air_mouse"
-        const val ROUTE_GESTURE_STUDIO = "gesture_studio"
+        const val ROUTE_HAND_GESTURES = "hand_gestures"
+        const val ROUTE_FACE_GESTURES = "face_gestures"
+        const val ROUTE_GESTURE_LAB = "gesture_lab"
+        const val ROUTE_SYSTEM_ACTIONS = "system_actions"
+        const val ROUTE_CURSOR_STUDIO = "cursor_studio"
+        const val ROUTE_CURSOR_EFFECTS = "cursor_effects"
+        const val ROUTE_PERMISSIONS_DIAGNOSTICS = "permissions_diagnostics"
         const val ROUTE_SETTINGS = "settings"
 
-        val bottomNavDestinations = listOf(Home, AirMouse, GestureStudio, Settings)
+        val bottomNavDestinations = listOf(
+            Home,
+            HandGestures,
+            FaceGestures,
+            GestureLab,
+            SystemActions,
+            CursorStudio,
+            CursorEffects,
+            PermissionsDiagnostics,
+            Settings
+        )
     }
 }

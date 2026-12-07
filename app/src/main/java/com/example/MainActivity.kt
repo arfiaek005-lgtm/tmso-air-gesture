@@ -219,7 +219,10 @@ class MainActivity : ComponentActivity() {
                         onThemeModeSelected = viewModel::updateThemeMode,
                         onCursorDiameterChange = viewModel::updateCursorDiameter,
                         onSensitivityChange = viewModel::updateSensitivity,
-                        onSmoothingChange = viewModel::updateSmoothingPercent
+                        onSmoothingChange = viewModel::updateSmoothingPercent,
+                        onCursorStyleSelected = viewModel::updateCursorStyle,
+                        onVisualEffectToggle = viewModel::updateVisualEffectEnabled,
+                        onFavoriteAppSelected = viewModel::updateFavoriteAppPackage
                     )
                 }
             }

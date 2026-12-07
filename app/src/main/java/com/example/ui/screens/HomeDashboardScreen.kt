@@ -18,12 +18,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.AccessibilityNew
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.Mouse
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Radar
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
@@ -64,7 +66,13 @@ import com.example.ui.components.TmsoCard
 fun HomeDashboardScreen(
     uiState: TmsoUiState,
     onSystemStartStopClick: () -> Unit,
-    onOpenAirMouseClick: () -> Unit,
+    onOpenHandGesturesClick: () -> Unit,
+    onOpenFaceGesturesClick: () -> Unit,
+    onOpenGestureLabClick: () -> Unit,
+    onOpenSystemActionsClick: () -> Unit,
+    onOpenCursorStudioClick: () -> Unit,
+    onOpenCursorEffectsClick: () -> Unit,
+    onOpenDiagnosticsClick: () -> Unit,
     onOpenSettingsClick: () -> Unit,
     onOpenAppSettingsClick: () -> Unit,
     onOpenAccessibilitySettingsClick: () -> Unit,
@@ -77,8 +85,6 @@ fun HomeDashboardScreen(
     val isTrackingRunning = isTrackingActive || systemState is SystemTrackingState.Starting
     val isCameraGranted = uiState.cameraPermissionStatus == CameraPermissionStatus.GRANTED
     val isAccessibilityEnabled = uiState.accessibilityStatus == AccessibilityStatus.ENABLED
-
-    var isAccessibilityExpanded by rememberSaveable { mutableStateOf(false) }
 
     val statusLabel: String
     val statusTone: StatusTone
@@ -104,11 +110,7 @@ fun HomeDashboardScreen(
             when {
                 !isCameraGranted -> {
                     statusLabel = stringResource(R.string.state_camera_required)
-                    statusTone = if (uiState.cameraPermissionStatus == CameraPermissionStatus.DENIED_AFTER_PROMPT) {
-                        StatusTone.WARNING
-                    } else {
-                        StatusTone.NEUTRAL
-                    }
+                    statusTone = StatusTone.WARNING
                     statusDescription = stringResource(R.string.home_desc_camera_required)
                 }
                 !isAccessibilityEnabled -> {
@@ -214,31 +216,9 @@ fun HomeDashboardScreen(
                             )
 
                             uiState.latestGestureFeedback?.let { feedback ->
-                                val feedbackTone = when (feedback.status) {
-                                    LikeConfirmationStatus.CONFIRMED_NODE,
-                                    LikeConfirmationStatus.ACTION_EXECUTED -> StatusTone.SUCCESS
-                                    LikeConfirmationStatus.ALREADY_LIKED,
-                                    LikeConfirmationStatus.DISPATCHED_FALLBACK_UNCONFIRMED -> StatusTone.NEUTRAL
-                                    LikeConfirmationStatus.UNAVAILABLE,
-                                    LikeConfirmationStatus.FAILED -> StatusTone.WARNING
-                                }
                                 StatusChip(
                                     label = "${feedback.targetAppLabel}: ${feedback.detail}",
-                                    tone = feedbackTone
-                                )
-                            }
-
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainer
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.tracking_privacy_indicator_note),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    tone = StatusTone.SUCCESS
                                 )
                             }
                         }
@@ -259,11 +239,6 @@ fun HomeDashboardScreen(
                             MaterialTheme.colorScheme.secondary
                         } else {
                             MaterialTheme.colorScheme.primary
-                        },
-                        contentColor = if (isTrackingRunning) {
-                            MaterialTheme.colorScheme.onSecondary
-                        } else {
-                            MaterialTheme.colorScheme.onPrimary
                         }
                     )
                 ) {
@@ -280,34 +255,10 @@ fun HomeDashboardScreen(
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
-
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = onOpenAirMouseClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("open_air_mouse_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Radar,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(
-                        text = stringResource(R.string.home_action_open_air_mouse),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
             }
         }
 
-        // Accessibility Service Prompt Banner
+        // Accessibility Prompt Banner
         item {
             AnimatedVisibility(visible = uiState.showAccessibilityPromptBanner && !isAccessibilityEnabled) {
                 TmsoCard(
@@ -343,335 +294,152 @@ fun HomeDashboardScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                     ) {
-                        TextButton(
-                            onClick = onDismissAccessibilityPrompt,
-                            modifier = Modifier.minimumInteractiveComponentSize()
-                        ) {
-                            Text(
-                                text = stringResource(R.string.perm_dismiss),
-                                style = MaterialTheme.typography.labelLarge
-                            )
+                        TextButton(onClick = onDismissAccessibilityPrompt) {
+                            Text(stringResource(R.string.perm_dismiss))
                         }
                         TextButton(
                             onClick = onOpenAccessibilitySettingsClick,
-                            modifier = Modifier.minimumInteractiveComponentSize()
+                            modifier = Modifier.testTag("open_accessibility_settings_button")
                         ) {
-                            Text(
-                                text = stringResource(R.string.perm_accessibility_enable_action),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Text(stringResource(R.string.perm_accessibility_enable_action), color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
             }
         }
 
-        // Camera permission denied rationale banner
+        // Quick Navigation Hub
         item {
-            AnimatedVisibility(visible = uiState.showCameraRationaleBanner) {
-                TmsoCard(
-                    modifier = Modifier.widthIn(max = 600.dp),
-                    highlighted = true
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.perm_camera_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        StatusChip(
-                            label = stringResource(R.string.perm_camera_declined),
-                            tone = StatusTone.WARNING
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Application Command Center",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+
+                DashboardNavTile(
+                    title = "Hand Gestures & Studio",
+                    subtitle = "Configure Smart Pinch, Smart Glide 2D, and Smart Like",
+                    icon = Icons.Filled.Gesture,
+                    onClick = onOpenHandGesturesClick,
+                    testTag = "nav_tile_hand"
+                )
+                DashboardNavTile(
+                    title = "Face Gesture Engine",
+                    subtitle = "Manage winks, smiles, and head tracking postures",
+                    icon = Icons.Filled.Face,
+                    onClick = onOpenFaceGesturesClick,
+                    testTag = "nav_tile_face"
+                )
+                DashboardNavTile(
+                    title = "Gesture Lab (Face & Hand)",
+                    subtitle = "Real-time camera test bench for gestures and telemetry",
+                    icon = Icons.Filled.Science,
+                    onClick = onOpenGestureLabClick,
+                    testTag = "nav_tile_lab"
+                )
+                DashboardNavTile(
+                    title = "System Action Center",
+                    subtitle = "Map gestures to Back, Home, Recents, Media, and App Launch",
+                    icon = Icons.Filled.Bolt,
+                    onClick = onOpenSystemActionsClick,
+                    testTag = "nav_tile_actions"
+                )
+                DashboardNavTile(
+                    title = "Cursor Studio",
+                    subtitle = "Choose from Hanko Emblem, Sleek Arrow, Neon Ring, and Dot",
+                    icon = Icons.Filled.Mouse,
+                    onClick = onOpenCursorStudioClick,
+                    testTag = "nav_tile_studio"
+                )
+                DashboardNavTile(
+                    title = "Cursor Visual Effects",
+                    subtitle = "Enable soft glow and sparkling particle trails",
+                    icon = Icons.Filled.AutoFixHigh,
+                    onClick = onOpenCursorEffectsClick,
+                    testTag = "nav_tile_effects"
+                )
+                DashboardNavTile(
+                    title = "Permissions & Diagnostics",
+                    subtitle = "Monitor accessibility connection and camera health",
+                    icon = Icons.Filled.Security,
+                    onClick = onOpenDiagnosticsClick,
+                    testTag = "nav_tile_diagnostics"
+                )
+                DashboardNavTile(
+                    title = "Settings",
+                    subtitle = "Theme, language, and motion calibration",
+                    icon = Icons.Filled.Tune,
+                    onClick = onOpenSettingsClick,
+                    testTag = "nav_tile_settings"
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardNavTile(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .minimumInteractiveComponentSize()
+            .testTag(testTag),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = 0.5.dp,
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Column {
                     Text(
-                        text = stringResource(R.string.perm_camera_denied_banner),
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
-                    ) {
-                        TextButton(
-                            onClick = onDismissCameraRationale,
-                            modifier = Modifier.minimumInteractiveComponentSize()
-                        ) {
-                            Text(
-                                text = stringResource(R.string.perm_dismiss),
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-                        TextButton(
-                            onClick = onOpenAppSettingsClick,
-                            modifier = Modifier.minimumInteractiveComponentSize()
-                        ) {
-                            Text(
-                                text = stringResource(R.string.perm_open_app_settings),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
                 }
             }
-        }
-
-        // Permissions & Readiness header
-        item {
-            Text(
-                text = stringResource(R.string.perm_section_title),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 600.dp)
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
             )
-        }
-
-        // Camera Access Status Card
-        item {
-            val isDeclined = uiState.cameraPermissionStatus == CameraPermissionStatus.DENIED_AFTER_PROMPT
-
-            TmsoCard(modifier = Modifier.widthIn(max = 600.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.CameraAlt,
-                            contentDescription = stringResource(R.string.perm_camera_title),
-                            tint = if (isCameraGranted) {
-                                MaterialTheme.colorScheme.tertiary
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.perm_camera_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    StatusChip(
-                        label = stringResource(
-                            when {
-                                isCameraGranted -> R.string.perm_camera_granted
-                                isDeclined -> R.string.perm_camera_declined
-                                else -> R.string.perm_camera_required
-                            }
-                        ),
-                        tone = when {
-                            isCameraGranted -> StatusTone.SUCCESS
-                            isDeclined -> StatusTone.WARNING
-                            else -> StatusTone.NEUTRAL
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = stringResource(
-                        if (isCameraGranted) {
-                            R.string.perm_camera_desc_granted
-                        } else {
-                            R.string.perm_camera_desc_denied
-                        }
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        // System Touch Control (Accessibility) Card
-        item {
-            TmsoCard(modifier = Modifier.widthIn(max = 600.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.AccessibilityNew,
-                            contentDescription = stringResource(R.string.perm_accessibility_title),
-                            tint = if (isAccessibilityEnabled) {
-                                MaterialTheme.colorScheme.tertiary
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.perm_accessibility_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    StatusChip(
-                        label = stringResource(
-                            if (isAccessibilityEnabled) {
-                                R.string.perm_accessibility_enabled
-                            } else {
-                                R.string.perm_accessibility_disabled
-                            }
-                        ),
-                        tone = if (isAccessibilityEnabled) StatusTone.SUCCESS else StatusTone.WARNING
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = stringResource(R.string.perm_accessibility_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                OutlinedButton(
-                    onClick = onOpenAccessibilitySettingsClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("open_accessibility_settings_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.primary.copy(alpha = if (isAccessibilityEnabled) 0.35f else 0.7f)
-                    )
-                ) {
-                    Text(
-                        text = stringResource(R.string.perm_accessibility_enable_action),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { isAccessibilityExpanded = !isAccessibilityExpanded }
-                        .minimumInteractiveComponentSize()
-                        .padding(vertical = 4.dp, horizontal = 4.dp)
-                        .testTag("accessibility_why_toggle"),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.perm_accessibility_why_title),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Icon(
-                        imageVector = if (isAccessibilityExpanded) {
-                            Icons.Filled.ExpandLess
-                        } else {
-                            Icons.Filled.ExpandMore
-                        },
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                AnimatedVisibility(visible = isAccessibilityExpanded) {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer
-                    ) {
-                        Text(
-                            text = stringResource(R.string.perm_accessibility_why_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(14.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        // Quick Settings Navigation Card
-        item {
-            Surface(
-                modifier = Modifier
-                    .widthIn(max = 600.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .clickable(onClick = onOpenSettingsClick)
-                    .minimumInteractiveComponentSize()
-                    .testTag("quick_settings_card"),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                shadowElevation = 1.dp,
-                border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
-            ) {
-                Row(
-                    modifier = Modifier.padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Tune,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Column {
-                            Text(
-                                text = stringResource(R.string.home_action_quick_settings),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = stringResource(R.string.home_action_quick_settings_sub),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = stringResource(R.string.nav_settings),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
         }
     }
 }

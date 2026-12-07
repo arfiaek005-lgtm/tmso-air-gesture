@@ -34,16 +34,22 @@ import com.example.data.AppGestureRule
 import com.example.data.AppLanguage
 import com.example.data.AppThemeMode
 import com.example.data.CameraTrackingState
+import com.example.data.CursorStyle
 import com.example.data.GestureAction
 import com.example.data.HandTrackingFrame
 import com.example.data.SmartLikeConfig
 import com.example.data.SmartPinchConfig
 import com.example.data.SystemGesturesConfig
 import com.example.data.TmsoUiState
-import com.example.ui.screens.AirMouseScreen
+import com.example.ui.screens.CursorEffectsScreen
+import com.example.ui.screens.CursorStudioScreen
+import com.example.ui.screens.FaceGestureLabScreen
+import com.example.ui.screens.FaceGesturesScreen
 import com.example.ui.screens.GestureStudioScreen
 import com.example.ui.screens.HomeDashboardScreen
+import com.example.ui.screens.PermissionsDiagnosticsScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SystemActionsScreen
 
 @Composable
 fun TmsoAppScaffold(
@@ -74,6 +80,9 @@ fun TmsoAppScaffold(
     onCursorDiameterChange: (Int) -> Unit,
     onSensitivityChange: (Float) -> Unit,
     onSmoothingChange: (Int) -> Unit,
+    onCursorStyleSelected: (CursorStyle) -> Unit,
+    onVisualEffectToggle: (Boolean) -> Unit,
+    onFavoriteAppSelected: (String) -> Unit,
     navController: NavHostController = rememberNavController(),
     onUpdateDraftSystemGesturesConfig: ((SystemGesturesConfig) -> SystemGesturesConfig) -> Unit = {}
 ) {
@@ -91,7 +100,7 @@ fun TmsoAppScaffold(
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useNavigationRail = maxWidth >= 640.dp
+        val useNavigationRail = maxWidth >= 840.dp
 
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -194,7 +203,13 @@ fun TmsoAppScaffold(
                         HomeDashboardScreen(
                             uiState = uiState,
                             onSystemStartStopClick = onSystemStartStopClick,
-                            onOpenAirMouseClick = { navigateTo(TmsoDestination.ROUTE_AIR_MOUSE) },
+                            onOpenHandGesturesClick = { navigateTo(TmsoDestination.ROUTE_HAND_GESTURES) },
+                            onOpenFaceGesturesClick = { navigateTo(TmsoDestination.ROUTE_FACE_GESTURES) },
+                            onOpenGestureLabClick = { navigateTo(TmsoDestination.ROUTE_GESTURE_LAB) },
+                            onOpenSystemActionsClick = { navigateTo(TmsoDestination.ROUTE_SYSTEM_ACTIONS) },
+                            onOpenCursorStudioClick = { navigateTo(TmsoDestination.ROUTE_CURSOR_STUDIO) },
+                            onOpenCursorEffectsClick = { navigateTo(TmsoDestination.ROUTE_CURSOR_EFFECTS) },
+                            onOpenDiagnosticsClick = { navigateTo(TmsoDestination.ROUTE_PERMISSIONS_DIAGNOSTICS) },
                             onOpenSettingsClick = { navigateTo(TmsoDestination.ROUTE_SETTINGS) },
                             onOpenAppSettingsClick = onOpenAppSettingsClick,
                             onOpenAccessibilitySettingsClick = onOpenAccessibilitySettingsClick,
@@ -202,22 +217,7 @@ fun TmsoAppScaffold(
                             onDismissAccessibilityPrompt = onDismissAccessibilityPrompt
                         )
                     }
-                    composable(TmsoDestination.ROUTE_AIR_MOUSE) {
-                        AirMouseScreen(
-                            uiState = uiState,
-                            onSystemStartStopClick = onSystemStartStopClick,
-                            onDiagnosticPreviewToggle = onDiagnosticPreviewToggle,
-                            onOpenAppSettingsClick = onOpenAppSettingsClick,
-                            onOpenAccessibilitySettingsClick = onOpenAccessibilitySettingsClick,
-                            onCameraTrackingStateChanged = onCameraTrackingStateChanged,
-                            onHandFrameProcessed = onHandFrameProcessed,
-                            onToggleLandmarkOverlay = onToggleLandmarkOverlay,
-                            onSensitivityChange = onSensitivityChange,
-                            onSmoothingChange = onSmoothingChange,
-                            onResetCursorClick = onResetCursorClick
-                        )
-                    }
-                    composable(TmsoDestination.ROUTE_GESTURE_STUDIO) {
+                    composable(TmsoDestination.ROUTE_HAND_GESTURES) {
                         GestureStudioScreen(
                             uiState = uiState,
                             onToggleTestBench = onToggleGestureTestBench,
@@ -232,6 +232,38 @@ fun TmsoAppScaffold(
                             onRevertChanges = onRevertGestureConfig,
                             onResetDefaults = onResetGestureDefaults,
                             onUpdateSystemGesturesConfig = onUpdateDraftSystemGesturesConfig
+                        )
+                    }
+                    composable(TmsoDestination.ROUTE_FACE_GESTURES) {
+                        FaceGesturesScreen(uiState = uiState)
+                    }
+                    composable(TmsoDestination.ROUTE_GESTURE_LAB) {
+                        FaceGestureLabScreen(uiState = uiState)
+                    }
+                    composable(TmsoDestination.ROUTE_SYSTEM_ACTIONS) {
+                        SystemActionsScreen(
+                            uiState = uiState,
+                            onFavoriteAppSelected = onFavoriteAppSelected
+                        )
+                    }
+                    composable(TmsoDestination.ROUTE_CURSOR_STUDIO) {
+                        CursorStudioScreen(
+                            uiState = uiState,
+                            onCursorStyleSelected = onCursorStyleSelected,
+                            onCursorDiameterChange = onCursorDiameterChange
+                        )
+                    }
+                    composable(TmsoDestination.ROUTE_CURSOR_EFFECTS) {
+                        CursorEffectsScreen(
+                            uiState = uiState,
+                            onVisualEffectToggle = onVisualEffectToggle
+                        )
+                    }
+                    composable(TmsoDestination.ROUTE_PERMISSIONS_DIAGNOSTICS) {
+                        PermissionsDiagnosticsScreen(
+                            uiState = uiState,
+                            onOpenAppSettingsClick = onOpenAppSettingsClick,
+                            onOpenAccessibilitySettingsClick = onOpenAccessibilitySettingsClick
                         )
                     }
                     composable(TmsoDestination.ROUTE_SETTINGS) {

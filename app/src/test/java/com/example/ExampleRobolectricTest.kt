@@ -58,11 +58,11 @@ class ExampleRobolectricTest {
         assertEquals("TMSO", baseContext.getString(R.string.app_name))
 
         val arabicContext = LocaleHelper.applyLanguageContext(baseContext, AppLanguage.ARABIC)
-        assertEquals("المؤشّر الهوائي", arabicContext.getString(R.string.nav_air_mouse))
+        assertEquals("الرئيسية", arabicContext.getString(R.string.nav_home))
         assertEquals(View.LAYOUT_DIRECTION_RTL, arabicContext.resources.configuration.layoutDirection)
 
         val englishContext = LocaleHelper.applyLanguageContext(baseContext, AppLanguage.ENGLISH)
-        assertEquals("Air Mouse", englishContext.getString(R.string.nav_air_mouse))
+        assertEquals("Home", englishContext.getString(R.string.nav_home))
         assertEquals(View.LAYOUT_DIRECTION_LTR, englishContext.resources.configuration.layoutDirection)
     }
 
@@ -123,10 +123,17 @@ class ExampleRobolectricTest {
                         uiState = TmsoUiState(
                             cameraPermissionStatus = CameraPermissionStatus.GRANTED,
                             accessibilityStatus = AccessibilityStatus.DISABLED,
-                            systemTrackingState = SystemTrackingState.Stopped
+                            systemTrackingState = SystemTrackingState.Stopped,
+                            showAccessibilityPromptBanner = true
                         ),
                         onSystemStartStopClick = { startClicked = true },
-                        onOpenAirMouseClick = {},
+                        onOpenHandGesturesClick = {},
+                        onOpenFaceGesturesClick = {},
+                        onOpenGestureLabClick = {},
+                        onOpenSystemActionsClick = {},
+                        onOpenCursorStudioClick = {},
+                        onOpenCursorEffectsClick = {},
+                        onOpenDiagnosticsClick = {},
                         onOpenSettingsClick = {},
                         onOpenAppSettingsClick = {},
                         onOpenAccessibilitySettingsClick = { accessibilitySettingsClicked = true },
@@ -167,7 +174,13 @@ class ExampleRobolectricTest {
                             systemTrackingState = SystemTrackingState.Active
                         ),
                         onSystemStartStopClick = {},
-                        onOpenAirMouseClick = {},
+                        onOpenHandGesturesClick = {},
+                        onOpenFaceGesturesClick = {},
+                        onOpenGestureLabClick = {},
+                        onOpenSystemActionsClick = {},
+                        onOpenCursorStudioClick = {},
+                        onOpenCursorEffectsClick = {},
+                        onOpenDiagnosticsClick = {},
                         onOpenSettingsClick = {},
                         onOpenAppSettingsClick = {},
                         onOpenAccessibilitySettingsClick = {},
@@ -272,7 +285,7 @@ class ExampleRobolectricTest {
                 deadZone = 0.045f
             ),
             likeConfig = SmartLikeConfig(
-                trigger = SmartLikeTrigger.TWO_HAND_HEART,
+                trigger = SmartLikeTrigger.THUMB_UP,
                 cooldownMs = 900L
             ),
             systemGesturesConfig = SystemGesturesConfig(

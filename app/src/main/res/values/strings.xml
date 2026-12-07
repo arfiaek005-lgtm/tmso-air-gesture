@@ -17,9 +17,27 @@
 
     <!-- Navigation -->
     <string name="nav_home">Home</string>
-    <string name="nav_air_mouse">Air Mouse</string>
-    <string name="nav_gestures">Gestures</string>
+    <string name="nav_hand_gestures">Hand</string>
+    <string name="nav_face_gestures">Face</string>
+    <string name="nav_gesture_lab">Lab</string>
+    <string name="nav_system_actions">Actions</string>
+    <string name="nav_cursor_studio">Cursor</string>
+    <string name="nav_cursor_effects">Effects</string>
+    <string name="nav_permissions_diagnostics">Status</string>
     <string name="nav_settings">Settings</string>
+
+    <string name="face_gestures_title">Face Gesture Engine</string>
+    <string name="face_gestures_subtitle">Local facial landmark recognition for winks, smiles, and head turns</string>
+    <string name="face_lab_title">Face Gesture Lab</string>
+    <string name="face_lab_subtitle">Live camera testing for winks, mouth open/closed, smile, and head nod</string>
+    <string name="cursor_studio_title">Cursor Studio</string>
+    <string name="cursor_studio_subtitle">Professional built-in cursor styles: Default Dot, Hanko Emblem, Sleek Arrow, Neon Ring</string>
+    <string name="cursor_effects_title">Cursor Visual Effects</string>
+    <string name="cursor_effects_subtitle">Soft glow, sparkle trail, and motion trail particle rendering</string>
+    <string name="system_actions_title">System Action Center</string>
+    <string name="system_actions_subtitle">Map gestures to actual Android navigation, system panels, media controls, and app picker</string>
+    <string name="permissions_diagnostics_title">Permissions &amp; Diagnostics</string>
+    <string name="permissions_diagnostics_subtitle">Real-time monitoring of Accessibility Service, camera permissions, and runtime health</string>
 
     <!-- Home Dashboard & Tracking States -->
     <string name="home_hero_eyebrow">Context-Aware Touchless Control</string>
