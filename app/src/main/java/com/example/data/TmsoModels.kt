@@ -95,6 +95,9 @@ enum class SmartLikeTrigger(val key: String) {
 }
 
 enum class CursorStyle(val key: String) {
+    PRECISION_DOT("precision_dot"),
+    CRIMSON_DEMON_BLADE("crimson_demon_blade"),
+    SAMURAI_KATANA("samurai_katana"),
     DEFAULT_DOT("default_dot"),
     HANKO_EMBLEM("hanko_emblem"),
     SLEEK_ARROW("sleek_arrow"),
@@ -103,7 +106,7 @@ enum class CursorStyle(val key: String) {
 
     companion object {
         fun fromKey(key: String?): CursorStyle =
-            entries.firstOrNull { it.key == key } ?: DEFAULT_DOT
+            entries.firstOrNull { it.key == key } ?: PRECISION_DOT
     }
 }
 

@@ -169,6 +169,24 @@ fun CursorStudioScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     CursorStyleOptionCard(
+                        title = "Precision Dot",
+                        description = "Minimal red precision point. Small, lightweight, and accurate. Hotspot: center.",
+                        selected = currentStyle == CursorStyle.PRECISION_DOT,
+                        onClick = { onCursorStyleSelected(CursorStyle.PRECISION_DOT) }
+                    )
+                    CursorStyleOptionCard(
+                        title = "Crimson Demon Blade",
+                        description = "Dark demonic blade with crimson glowing cracks. Hotspot: upper-left blade tip.",
+                        selected = currentStyle == CursorStyle.CRIMSON_DEMON_BLADE,
+                        onClick = { onCursorStyleSelected(CursorStyle.CRIMSON_DEMON_BLADE) }
+                    )
+                    CursorStyleOptionCard(
+                        title = "Samurai Katana",
+                        description = "Silver samurai sword with subtle cyan energy glow. Hotspot: blade tip.",
+                        selected = currentStyle == CursorStyle.SAMURAI_KATANA,
+                        onClick = { onCursorStyleSelected(CursorStyle.SAMURAI_KATANA) }
+                    )
+                    CursorStyleOptionCard(
                         title = "Default Samurai Dot",
                         description = "Minimal precision crimson focal point with dynamic halo and contrast ring.",
                         selected = currentStyle == CursorStyle.DEFAULT_DOT,
