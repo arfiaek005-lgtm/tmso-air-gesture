@@ -17,9 +17,25 @@
 
     <!-- Navigation -->
     <string name="nav_home">الرئيسية</string>
-    <string name="nav_air_mouse">المؤشّر الهوائي</string>
     <string name="nav_gestures">الإيماءات</string>
+    <string name="nav_gesture_lab">معمل الإيماءات</string>
+    <string name="nav_tools">الأدوات</string>
     <string name="nav_settings">الإعدادات</string>
+    <string name="nav_hand_gestures">إيماءات اليد</string>
+    <string name="nav_face_gestures">إيماءات الوجه</string>
+    <string name="nav_system_actions">إجراءات النظام</string>
+    <string name="nav_cursor_studio">استوديو المؤشّر</string>
+    <string name="nav_cursor_effects">مؤثرات المؤشّر</string>
+    <string name="nav_permissions_diagnostics">الأذونات والتشخيص</string>
+
+    <string name="tools_hub_title">مركز الأدوات</string>
+    <string name="tools_hub_subtitle">إجراءات النظام، تخصيص المؤشّر، المؤثرات والتشخيص</string>
+    <string name="gestures_hub_title">تكوين الإيماءات</string>
+    <string name="gestures_hub_subtitle">إيماءات اليد، القرص الذكي، التمرير 2D وتعرّف الوجه</string>
+    <string name="tab_hand_gestures">إيماءات اليد</string>
+    <string name="tab_face_gestures">إيماءات الوجه</string>
+    <string name="dashboard_command_center">مركز تحكّم التطبيق</string>
+
 
     <!-- Home Dashboard & Tracking States -->
     <string name="home_hero_eyebrow">تحكّم هوائي ذكي وفق السياق</string>

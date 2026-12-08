@@ -46,10 +46,12 @@ import com.example.ui.screens.CursorStudioScreen
 import com.example.ui.screens.FaceGestureLabScreen
 import com.example.ui.screens.FaceGesturesScreen
 import com.example.ui.screens.GestureStudioScreen
+import com.example.ui.screens.GesturesHubScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.PermissionsDiagnosticsScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SystemActionsScreen
+import com.example.ui.screens.ToolsHubScreen
 
 @Composable
 fun TmsoAppScaffold(
@@ -203,18 +205,45 @@ fun TmsoAppScaffold(
                         HomeDashboardScreen(
                             uiState = uiState,
                             onSystemStartStopClick = onSystemStartStopClick,
-                            onOpenHandGesturesClick = { navigateTo(TmsoDestination.ROUTE_HAND_GESTURES) },
-                            onOpenFaceGesturesClick = { navigateTo(TmsoDestination.ROUTE_FACE_GESTURES) },
+                            onOpenHandGesturesClick = { navigateTo(TmsoDestination.ROUTE_GESTURES) },
+                            onOpenFaceGesturesClick = { navigateTo(TmsoDestination.ROUTE_GESTURES) },
                             onOpenGestureLabClick = { navigateTo(TmsoDestination.ROUTE_GESTURE_LAB) },
-                            onOpenSystemActionsClick = { navigateTo(TmsoDestination.ROUTE_SYSTEM_ACTIONS) },
-                            onOpenCursorStudioClick = { navigateTo(TmsoDestination.ROUTE_CURSOR_STUDIO) },
-                            onOpenCursorEffectsClick = { navigateTo(TmsoDestination.ROUTE_CURSOR_EFFECTS) },
-                            onOpenDiagnosticsClick = { navigateTo(TmsoDestination.ROUTE_PERMISSIONS_DIAGNOSTICS) },
+                            onOpenSystemActionsClick = { navigateTo(TmsoDestination.ROUTE_TOOLS) },
+                            onOpenCursorStudioClick = { navigateTo(TmsoDestination.ROUTE_TOOLS) },
+                            onOpenCursorEffectsClick = { navigateTo(TmsoDestination.ROUTE_TOOLS) },
+                            onOpenDiagnosticsClick = { navigateTo(TmsoDestination.ROUTE_TOOLS) },
                             onOpenSettingsClick = { navigateTo(TmsoDestination.ROUTE_SETTINGS) },
                             onOpenAppSettingsClick = onOpenAppSettingsClick,
                             onOpenAccessibilitySettingsClick = onOpenAccessibilitySettingsClick,
                             onDismissCameraRationale = onDismissCameraRationale,
                             onDismissAccessibilityPrompt = onDismissAccessibilityPrompt
+                        )
+                    }
+                    composable(TmsoDestination.ROUTE_GESTURES) {
+                        GesturesHubScreen(
+                            uiState = uiState,
+                            onToggleTestBench = onToggleGestureTestBench,
+                            onTestFrameProcessed = onGestureTestFrameProcessed,
+                            onUpdatePinchConfig = onUpdateDraftPinchConfig,
+                            onUpdateScrollConfig = onUpdateDraftScrollConfig,
+                            onUpdateLikeConfig = onUpdateDraftLikeConfig,
+                            onUpdateOtherAppAction = onUpdateDraftOtherAppAction,
+                            onUpdateAppRule = onUpdateDraftAppRule,
+                            onAddCustomAppRule = onAddCustomAppRule,
+                            onSaveChanges = onSaveGestureConfig,
+                            onRevertChanges = onRevertGestureConfig,
+                            onResetDefaults = onResetGestureDefaults,
+                            onUpdateSystemGesturesConfig = onUpdateDraftSystemGesturesConfig
+                        )
+                    }
+                    composable(TmsoDestination.ROUTE_TOOLS) {
+                        ToolsHubScreen(
+                            uiState = uiState,
+                            onOpenSystemActions = { navigateTo(TmsoDestination.ROUTE_SYSTEM_ACTIONS) },
+                            onOpenCursorStudio = { navigateTo(TmsoDestination.ROUTE_CURSOR_STUDIO) },
+                            onOpenCursorEffects = { navigateTo(TmsoDestination.ROUTE_CURSOR_EFFECTS) },
+                            onOpenDiagnostics = { navigateTo(TmsoDestination.ROUTE_PERMISSIONS_DIAGNOSTICS) },
+                            onOpenAirMouse = { navigateTo(TmsoDestination.ROUTE_PERMISSIONS_DIAGNOSTICS) }
                         )
                     }
                     composable(TmsoDestination.ROUTE_HAND_GESTURES) {

@@ -17,14 +17,25 @@
 
     <!-- Navigation -->
     <string name="nav_home">Home</string>
-    <string name="nav_hand_gestures">Hand</string>
-    <string name="nav_face_gestures">Face</string>
-    <string name="nav_gesture_lab">Lab</string>
-    <string name="nav_system_actions">Actions</string>
-    <string name="nav_cursor_studio">Cursor</string>
-    <string name="nav_cursor_effects">Effects</string>
-    <string name="nav_permissions_diagnostics">Status</string>
+    <string name="nav_gestures">Gestures</string>
+    <string name="nav_gesture_lab">Gesture Lab</string>
+    <string name="nav_tools">Tools</string>
     <string name="nav_settings">Settings</string>
+    <string name="nav_hand_gestures">Hand Gestures</string>
+    <string name="nav_face_gestures">Face Gestures</string>
+    <string name="nav_system_actions">System Actions</string>
+    <string name="nav_cursor_studio">Cursor Studio</string>
+    <string name="nav_cursor_effects">Cursor Effects</string>
+    <string name="nav_permissions_diagnostics">Permissions &amp; Diagnostics</string>
+
+    <string name="tools_hub_title">Tools Hub</string>
+    <string name="tools_hub_subtitle">System actions, cursor customization, visual effects &amp; diagnostics</string>
+    <string name="gestures_hub_title">Gesture Configuration</string>
+    <string name="gestures_hub_subtitle">Hand gestures, Smart Pinch, Glide 2D &amp; Face recognition</string>
+    <string name="tab_hand_gestures">Hand Gestures</string>
+    <string name="tab_face_gestures">Face Gestures</string>
+    <string name="dashboard_command_center">Application Command Center</string>
+
 
     <string name="face_gestures_title">Face Gesture Engine</string>
     <string name="face_gestures_subtitle">Local facial landmark recognition for winks, smiles, and head turns</string>

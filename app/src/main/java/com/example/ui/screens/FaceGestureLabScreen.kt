@@ -176,12 +176,12 @@ fun FaceGestureLabScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "Detected Face Gesture: Neutral / Ready",
+                                text = if (uiState.handFrame.handDetected) "Landmark Tracking Active" else "No Landmark / Face Detected",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "Confidence Score: 0.94 • Stability: Stable",
+                                text = "Inference Time: ${uiState.handFrame.inferenceTimeMs} ms • State: ${if (uiState.handFrame.handDetected) "Active" else "Standby"}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

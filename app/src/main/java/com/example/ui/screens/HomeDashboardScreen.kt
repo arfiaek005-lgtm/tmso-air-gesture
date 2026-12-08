@@ -317,64 +317,64 @@ fun HomeDashboardScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Application Command Center",
+                    text = stringResource(R.string.dashboard_command_center),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
 
                 DashboardNavTile(
-                    title = "Hand Gestures & Studio",
-                    subtitle = "Configure Smart Pinch, Smart Glide 2D, and Smart Like",
+                    title = stringResource(R.string.nav_hand_gestures),
+                    subtitle = stringResource(R.string.gestures_subtitle),
                     icon = Icons.Filled.Gesture,
                     onClick = onOpenHandGesturesClick,
                     testTag = "nav_tile_hand"
                 )
                 DashboardNavTile(
-                    title = "Face Gesture Engine",
-                    subtitle = "Manage winks, smiles, and head tracking postures",
+                    title = stringResource(R.string.face_gestures_title),
+                    subtitle = stringResource(R.string.face_gestures_subtitle),
                     icon = Icons.Filled.Face,
                     onClick = onOpenFaceGesturesClick,
                     testTag = "nav_tile_face"
                 )
                 DashboardNavTile(
-                    title = "Gesture Lab (Face & Hand)",
-                    subtitle = "Real-time camera test bench for gestures and telemetry",
+                    title = stringResource(R.string.face_lab_title),
+                    subtitle = stringResource(R.string.face_lab_subtitle),
                     icon = Icons.Filled.Science,
                     onClick = onOpenGestureLabClick,
                     testTag = "nav_tile_lab"
                 )
                 DashboardNavTile(
-                    title = "System Action Center",
-                    subtitle = "Map gestures to Back, Home, Recents, Media, and App Launch",
+                    title = stringResource(R.string.system_actions_title),
+                    subtitle = stringResource(R.string.system_actions_subtitle),
                     icon = Icons.Filled.Bolt,
                     onClick = onOpenSystemActionsClick,
                     testTag = "nav_tile_actions"
                 )
                 DashboardNavTile(
-                    title = "Cursor Studio",
-                    subtitle = "Choose from Hanko Emblem, Sleek Arrow, Neon Ring, and Dot",
+                    title = stringResource(R.string.cursor_studio_title),
+                    subtitle = stringResource(R.string.cursor_studio_subtitle),
                     icon = Icons.Filled.Mouse,
                     onClick = onOpenCursorStudioClick,
                     testTag = "nav_tile_studio"
                 )
                 DashboardNavTile(
-                    title = "Cursor Visual Effects",
-                    subtitle = "Enable soft glow and sparkling particle trails",
+                    title = stringResource(R.string.cursor_effects_title),
+                    subtitle = stringResource(R.string.cursor_effects_subtitle),
                     icon = Icons.Filled.AutoFixHigh,
                     onClick = onOpenCursorEffectsClick,
                     testTag = "nav_tile_effects"
                 )
                 DashboardNavTile(
-                    title = "Permissions & Diagnostics",
-                    subtitle = "Monitor accessibility connection and camera health",
+                    title = stringResource(R.string.permissions_diagnostics_title),
+                    subtitle = stringResource(R.string.permissions_diagnostics_subtitle),
                     icon = Icons.Filled.Security,
                     onClick = onOpenDiagnosticsClick,
                     testTag = "nav_tile_diagnostics"
                 )
                 DashboardNavTile(
-                    title = "Settings",
-                    subtitle = "Theme, language, and motion calibration",
+                    title = stringResource(R.string.nav_settings),
+                    subtitle = stringResource(R.string.settings_subtitle),
                     icon = Icons.Filled.Tune,
                     onClick = onOpenSettingsClick,
                     testTag = "nav_tile_settings"
